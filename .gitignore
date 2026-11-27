@@ -3,7 +3,7 @@
 !.env.example
 node_modules/
 .next/
-reels/
+/reels/
 *.mp4
 *.mov
 *.mp3
