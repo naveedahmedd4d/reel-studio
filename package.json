@@ -7,7 +7,9 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "backfill": "tsx scripts/backfill.ts"
+    "backfill": "tsx scripts/backfill.ts",
+    "worker": "tsx src/worker/index.ts",
+    "worker:smoke": "tsx scripts/worker-smoke.ts"
   },
   "dependencies": {
     "dotenv": "^18.0.10",

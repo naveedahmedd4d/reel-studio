@@ -1,0 +1,60 @@
+import { z } from "zod";
+
+/** The only job types the worker will ever run. API routes cannot enqueue anything else. */
+export const JOB_TYPES = [
+  "noop", "sync_source", "download_video", "analyze", "write_script", "ingest_clips", "align", "build", "preview",
+] as const;
+export type JobType = (typeof JOB_TYPES)[number];
+
+const reelPayload = z.object({ reelSlug: z.string().regex(/^[a-z0-9][a-z0-9-]*$/) });
+
+const payloads: Record<JobType, z.ZodType> = {
+  noop: z.object({
+    message: z.string().optional(),
+    sleepMs: z.number().int().min(0).max(60_000).optional(),
+    failWith: z.string().optional(),
+    quotaRetryInSec: z.number().int().min(1).optional(),
+  }),
+  sync_source: z.object({ sourceId: z.number().int() }),
+  download_video: z.object({ url: z.string().url(), reelSlug: reelPayload.shape.reelSlug.optional() }),
+  analyze: reelPayload,
+  write_script: reelPayload,
+  ingest_clips: reelPayload,
+  align: reelPayload,
+  build: reelPayload.extend({ lang: z.enum(["ur", "en", "both"]).default("both") }),
+  preview: reelPayload,
+};
+
+export function parseJob(type: string, payload: unknown): { type: JobType; payload: unknown } {
+  if (!(JOB_TYPES as readonly string[]).includes(type)) throw new Error(`unknown job type: ${type}`);
+  const t = type as JobType;
+  return { type: t, payload: payloads[t].parse(payload) };
+}
+
+/** Append a line to a rolling log and keep only the last `max` characters. */
+export function tailAppend(log: string, line: string, max: number): string {
+  const next = `${log}${line}\n`;
+  return next.length > max ? next.slice(next.length - max) : next;
+}
+
+/** Seconds to wait before retrying: 30s, doubling, capped at 30 minutes. */
+export function backoffSeconds(attempt: number): number {
+  return Math.min(30 * 2 ** Math.max(0, attempt - 1), 1800);
+}
+
+/** Thrown by a handler when the AI backend reports a usage limit. The job waits instead of failing. */
+export class QuotaError extends Error {
+  constructor(message: string, readonly retryAt: Date) {
+    super(message);
+    this.name = "QuotaError";
+  }
+}
+
+export type ErrorClass =
+  | { kind: "quota"; retryAt: Date; message: string }
+  | { kind: "failure"; message: string };
+
+export function classifyError(e: unknown): ErrorClass {
+  if (e instanceof QuotaError) return { kind: "quota", retryAt: e.retryAt, message: e.message };
+  return { kind: "failure", message: e instanceof Error ? e.message : String(e) };
+}

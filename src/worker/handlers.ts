@@ -1,0 +1,27 @@
+import { QuotaError, type JobType } from "../jobs/logic";
+import type { ClaimedJob } from "../jobs/queue";
+
+export interface JobContext {
+  job: ClaimedJob;
+  log: (line: string) => Promise<void>;
+  progress: (fraction: number) => Promise<void>;
+}
+export type Handler = (ctx: JobContext) => Promise<void>;
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+interface NoopPayload { message?: string; sleepMs?: number; failWith?: string; quotaRetryInSec?: number }
+
+/** Test job: exercises logging, progress, failure and the quota path without touching anything. */
+const noop: Handler = async ({ job, log, progress }) => {
+  const p = job.payload as NoopPayload;
+  await log(`noop started: ${p.message ?? "(no message)"}`);
+  await progress(0.5);
+  if (p.sleepMs) await sleep(p.sleepMs);
+  if (p.quotaRetryInSec) throw new QuotaError("usage limit reached", new Date(Date.now() + p.quotaRetryInSec * 1000));
+  if (p.failWith) throw new Error(p.failWith);
+  await log("noop finished");
+};
+
+/** Handlers are added as each pipeline step lands. Allowlisted types without one fail clearly. */
+export const handlers: Partial<Record<JobType, Handler>> = { noop };
