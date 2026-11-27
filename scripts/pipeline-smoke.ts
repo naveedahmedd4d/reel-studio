@@ -1,7 +1,7 @@
 /** analyze -> write_script on a temporary reel, using a finished video as the "original".
  *  Makes one real Claude CLI call. Removes its own rows and files afterwards. */
 import assert from "node:assert/strict";
-import { rmSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { connect } from "../src/db/client";
@@ -16,7 +16,7 @@ async function main() {
   const { db, pool } = connect();
   const data = process.env.DATA_DIR ?? "";
   try {
-    const [reel] = await db.insert(reels).values({ slug: SLUG, title: "Smoke test", language: "en", originalKey: "out/office-skit-en.mp4" })
+    const [reel] = await db.insert(reels).values({ slug: SLUG, title: "Smoke test", language: "en", originalKey: "projects/pizza-night/clips/scene03.mp4" })
       .returning({ id: reels.id });
     const id = reel!.id;
 
@@ -26,8 +26,12 @@ async function main() {
     const nBeats = (b!.json as { beats: unknown[] }).beats.length;
     assert.ok(nBeats > 0, "beats were created");
     console.log(`ok: analyze made ${nBeats} beat(s)`);
+    const [after] = await db.select().from(reels).where(eq(reels.id, id));
+    assert.equal(after!.language, "ur", "an Urdu clip must switch the reel language to ur");
+    assert.ok(existsSync(path.join(data, "projects", SLUG, "transcript.txt")), "transcript.txt written for the copy check");
+    console.log("ok: language detected as Urdu, transcript saved");
 
-    await enqueue(db, "write_script", { reelSlug: SLUG, characters: ["gendu", "junaid", "naveed"] }, id);
+    await enqueue(db, "write_script", { reelSlug: SLUG, characters: ["naveed", "amina"] }, id);
     assert.equal(await runOnce(db, "smoke"), "done");
     const [s] = await db.select().from(scripts).where(eq(scripts.reelId, id));
     const script = scriptSchema.parse(s!.json);

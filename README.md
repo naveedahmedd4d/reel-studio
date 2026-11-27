@@ -19,6 +19,18 @@ cd pipeline && python3 -m venv .venv && .venv/bin/pip install -r requirements.tx
 
 Rebuilds a finished reel in a temp folder and compares it with the approved final (duration, video SSIM, speech timing).
 
+## Whisper (language detection and timings)
+
+Needs Python 3.13 (faster-whisper has no wheels for 3.14 yet). The `small` model (about 480 MB) downloads once on first use.
+
+```bash
+cd pipeline && /usr/local/bin/python3.13 -m venv .venv-asr && .venv-asr/bin/pip install -r requirements-asr.txt
+```
+
+`analyze` uses it automatically when `pipeline/.venv-asr` exists (set `WHISPER_DISABLED=1` to skip, `WHISPER_MODEL` to change size).
+Spoken Urdu is often detected as Hindi, so `transcribe.py` redoes a Hindi or Urdu result as Urdu.
+Language per line is read from the writing script (Arabic = Urdu, Latin = English), so Roman Urdu counts as English.
+
 ## Commands
 
 | Command | What it does |
@@ -37,5 +49,6 @@ Rebuilds a finished reel in a temp folder and compares it with the approved fina
 Done: step 0 gate, step 1 schemas/tables/backfill, step 2 job queue and worker, step 3 `llm()` with Claude CLI,
 `analyze` (silence-based beats and contact sheet), `write_script` (blueprint-only prompt, copy check),
 and a first UI (reel list and reel detail, read-only).
-Not yet: Whisper language detection, `align`, clips ingest, build job, UI actions (upload, run jobs), discovery, browser extension.
-Known limit: `analyze` finds speech by silence, so a source with continuous music finds few beats. Whisper timestamps will fix that.
+`analyze` now uses Whisper for speech timings and language.
+Not yet: `align`, clips ingest, build job, UI actions (upload, run jobs), discovery, browser extension.
+Known limits: without Whisper, `analyze` falls back to silence detection, which finds few beats under continuous music. Whisper `small` makes spelling mistakes in Urdu, so the transcript should be reviewed (editing UI not built yet).

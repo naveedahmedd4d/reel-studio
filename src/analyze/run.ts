@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdirSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { getReelBySlug, nextVersion } from "../db/queries";
@@ -7,6 +7,7 @@ import * as t from "../db/schema";
 import type { JobContext } from "../worker/handlers";
 import type { Db } from "../jobs/queue";
 import { chunksFromSilenceLog, chunksToBeats, silenceArgs } from "./beats";
+import { parseTranscript, transcriptText, transcriptToBeats, type Transcript } from "./transcript";
 
 export const dataDir = (): string => {
   const d = process.env.DATA_DIR;
@@ -31,6 +32,22 @@ export async function durationOf(file: string): Promise<number> {
   return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
 }
 
+const whisperPython = () => process.env.WHISPER_PY ?? path.join(process.cwd(), "pipeline", ".venv-asr", "bin", "python");
+const whisperEnabled = () => process.env.WHISPER_DISABLED !== "1" && existsSync(whisperPython());
+
+/** Run pipeline/transcribe.py (faster-whisper). Slow on CPU: allow up to 15 minutes. */
+function transcribe(input: string, out: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const args = [path.join(process.cwd(), "pipeline", "transcribe.py"), input, "--out", out, "--model", process.env.WHISPER_MODEL ?? "small"];
+    const c = spawn(whisperPython(), args);
+    let err = "";
+    const timer = setTimeout(() => { c.kill("SIGKILL"); reject(new Error("transcription timed out")); }, 15 * 60_000);
+    c.stderr.on("data", (d) => (err += d));
+    c.on("error", (e) => { clearTimeout(timer); reject(e); });
+    c.on("close", (code) => { clearTimeout(timer); code === 0 ? resolve() : reject(new Error(`transcribe.py exited ${code}: ${err.slice(-300)}`)); });
+  });
+}
+
 /** analyze: beat sheet (timings and word budgets only) and a contact sheet for the script writer. */
 export async function analyze({ job, log, progress }: JobContext, db: Db): Promise<void> {
   const { reelSlug } = job.payload as { reelSlug: string };
@@ -42,12 +59,36 @@ export async function analyze({ job, log, progress }: JobContext, db: Db): Promi
 
   const total = await durationOf(original);
   await log(`duration ${total.toFixed(1)}s`);
-  const chunks = chunksFromSilenceLog(await ffmpeg(["-i", original, ...silenceArgs()]), total);
-  await log(`found ${chunks.length} speech chunk(s)`);
-  await progress(0.4);
-
   const wps = Number(process.env.WORDS_PER_SEC ?? 2.6);
-  const beats = chunksToBeats(chunks, { durationSec: total, language: reel.language as "ur" | "en" | "mixed", wordsPerSec: wps });
+  const projectDir = path.join(dataDir(), "projects", reelSlug);
+  mkdirSync(path.join(projectDir, "analysis"), { recursive: true });
+  let beats: ReturnType<typeof chunksToBeats> | null = null;
+  let transcript: Transcript | null = null;
+  if (whisperEnabled()) {
+    try {
+      const out = path.join(projectDir, "analysis", "transcript.json");
+      await log("transcribing with whisper (first run may be slow)");
+      await transcribe(original, out);
+      transcript = parseTranscript(JSON.parse(readFileSync(out, "utf8")));
+      beats = transcriptToBeats(transcript, wps);
+      writeFileSync(path.join(projectDir, "transcript.txt"), transcriptText(transcript)); // for the copy check only
+      await log(`language ${transcript.language} (detected ${transcript.detected_language ?? transcript.language}), ${beats.beats.length} speech beat(s)`);
+    } catch (e) {
+      await log(`whisper failed, using silence detection instead: ${e instanceof Error ? e.message : e}`);
+    }
+  } else {
+    await log("whisper not available, using silence detection");
+  }
+  await progress(0.5);
+  if (!beats || beats.beats.length === 0) {
+    const chunks = chunksFromSilenceLog(await ffmpeg(["-i", original, ...silenceArgs()]), total);
+    await log(`silence detection found ${chunks.length} speech chunk(s)`);
+    beats = chunksToBeats(chunks, { durationSec: total, language: reel.language as "ur" | "en" | "mixed", wordsPerSec: wps });
+  }
+  if (beats.language !== reel.language) {
+    await db.update(t.reels).set({ language: beats.language, updatedAt: sql`now()` }).where(eq(t.reels.id, reel.id));
+    await log(`reel language set to ${beats.language}`);
+  }
   const version = await nextVersion(db, t.beats, reel.id);
   await db.insert(t.beats).values({ reelId: reel.id, version, json: beats });
 
