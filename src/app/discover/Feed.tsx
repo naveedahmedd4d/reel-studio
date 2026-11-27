@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { postJson } from "../../lib/client";
+import { emptyMessage } from "../../discover/empty";
 
 export interface Candidate {
   id: number; platform: string; url: string; title: string | null; views: number | null; likes: number | null;
@@ -25,6 +26,7 @@ export function Feed({ items, sort, onSort, platform, onPlatform, scope, onScope
   scope: string; onScope: (s: string) => void; pk: boolean; onPk: (v: boolean) => void; onChanged: () => void;
 }) {
   const [error, setError] = useState("");
+  const empty = emptyMessage({ platform, scope, pk });
   const act = async (id: number, what: "use" | "dismiss") => {
     setError("");
     try { await postJson(`/api/discover/${id}/${what}`, {}); onChanged(); } catch (e) { setError(e instanceof Error ? e.message : "failed"); }
@@ -56,7 +58,7 @@ export function Feed({ items, sort, onSort, platform, onPlatform, scope, onScope
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       {items.length === 0 ? (
-        <p className="empty">Nothing here yet. Paste a video link above, or follow a channel and sync it.</p>
+        <p className="empty">{empty.text}{empty.command && <> Run: <code>{empty.command}</code></>}</p>
       ) : (
         <ul className="cards">
           {items.map((c) => (
