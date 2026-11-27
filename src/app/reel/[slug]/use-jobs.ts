@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 export interface JobRow {
   id: number; type: string; status: string; progress: number | null; logTail: string; error: string | null; retryAt: string | null;
+  updatedAt?: string | null;
 }
 export interface JobsData { worker: { online: boolean }; jobs: JobRow[] }
 

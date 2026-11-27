@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { postJson } from "../../lib/client";
+import { recentlyCreated } from "../../discover/notice";
 import { JobsPanel } from "../reel/[slug]/JobsPanel";
 import type { JobsData } from "../reel/[slug]/use-jobs";
 import { Feed, type Candidate } from "./Feed";
@@ -23,7 +24,11 @@ export function Discover() {
   const src = usePoll<{ sources: Source[] }>("/api/sources", () => !!jobs.data?.jobs.some((j) => ACTIVE.has(j.status)));
   const refresh = () => { void jobs.reload(); void feed.reload(); void src.reload(); };
 
-  const created = (jobs.data?.jobs ?? []).flatMap((j) => (j.type === "download_video" && j.status === "done" ? [/created reel '([a-z0-9-]+)'/.exec(j.logTail)?.[1]] : [])).filter(Boolean) as string[];
+  const openedAt = useRef(Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 2000); return () => clearInterval(t); }, []);
+  const created = recentlyCreated(jobs.data?.jobs ?? [], openedAt.current, now, closed);
 
   return (
     <>
@@ -37,7 +42,10 @@ export function Discover() {
       </form>
       {error && <p className="error" role="alert">{error}</p>}
       {created.length > 0 && (
-        <p className="notice">Reel created: {created.slice(0, 3).map((s) => <Link key={s} href={`/reel/${s}`}>{s}</Link>).reduce<React.ReactNode[]>((a, x, i) => (i ? [...a, ", ", x] : [x]), [])}. Analyzing has started.</p>
+        <p className="notice notice-row" role="status">
+          <span>Reel created: {created.slice(0, 3).map((s) => <Link key={s} href={`/reel/${s}`}>{s}</Link>).reduce<React.ReactNode[]>((a, x, i) => (i ? [...a, ", ", x] : [x]), [])}. Analyzing has started.</span>
+          <button type="button" className="btn btn-sm" aria-label="Dismiss this message" onClick={() => setClosed(new Set([...closed, ...created]))}>Close</button>
+        </p>
       )}
       <Feed items={feed.data?.candidates ?? []} sort={sort} onSort={setSort} platform={platform} onPlatform={setPlatform} scope={scope} onScope={setScope} pk={pk} onPk={setPk} onChanged={refresh} />
       <Sources sources={src.data?.sources ?? []} modes={feed.data?.modes ?? {}} onChanged={refresh} />
