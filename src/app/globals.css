@@ -213,3 +213,13 @@ details summary { cursor: pointer; font-family: var(--mono); font-size: 0.78rem;
 .sources em { font-style: normal; font-family: var(--mono); font-size: 0.72rem; color: var(--ink-soft); text-transform: uppercase; }
 .src-meta { font-family: var(--mono); font-size: 0.72rem; color: var(--ink-soft); }
 @media (prefers-reduced-motion: reduce) { .card, .thumb img, .seg button { animation: none; transition: none; } .card:hover .thumb img { transform: none; } }
+
+/* ---- extension, inbox ---- */
+.badge { display: inline-grid; place-items: center; min-width: 1.3rem; height: 1.3rem; margin-left: 0.35rem; padding: 0 0.3rem; background: var(--signal); color: var(--paper); font-size: 0.7rem; border-radius: 999px; }
+.gen { width: 100%; display: grid; gap: var(--space-1); margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px dashed var(--rule); justify-items: start; }
+.inbox { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.inbox-item { display: grid; grid-template-columns: 1fr minmax(8rem, 14rem); gap: var(--space-3); padding: var(--space-3); border: 2px solid var(--bad); background: var(--paper); align-items: start; }
+.inbox-item p { margin: 0 0 0.5rem; }
+.inbox-head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.shot { width: 100%; border: 2px solid var(--ink); display: block; }
+@media (max-width: 40rem) { .inbox-item { grid-template-columns: 1fr; } }

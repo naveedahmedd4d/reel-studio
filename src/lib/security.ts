@@ -54,6 +54,7 @@ const SERVABLE = [
   /^projects\/[a-z0-9-]+\/renders\/[^/]+\.(mp4|srt)$/,
   /^projects\/[a-z0-9-]+\/clips\/[^/]+\.(mp4|mov|m4v|webm)$/,
   /^projects\/[a-z0-9-]+\/analysis\/contact\.jpg$/,
+  /^projects\/[a-z0-9-]+\/generation\/task-\d+\.png$/,
   /^out\/[^/]+\.mp4$/,
   /^Characters\/[^/]+\.(jpg|jpeg|png)$/,
 ];

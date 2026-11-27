@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "Reel Studio helper",
+  "version": "0.1.0",
+  "description": "Makes your clips on the video site for Reel Studio. It stops and asks you for any check or sign-in.",
+  "permissions": ["storage", "scripting", "alarms", "notifications", "tabs"],
+  "host_permissions": ["http://127.0.0.1:3000/*", "http://localhost:3000/*"],
+  "optional_host_permissions": ["https://*/*"],
+  "background": { "service_worker": "background.js" },
+  "options_page": "options.html",
+  "action": { "default_popup": "popup.html", "default_title": "Reel Studio helper" },
+  "icons": { "128": "icon128.png" }
+}

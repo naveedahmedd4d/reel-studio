@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { postJson } from "../../../lib/client";
 import { ClipsUploader, type ClipInfo } from "./ClipsUploader";
+import { GenerateBox } from "./GenerateBox";
 import { JobsPanel } from "./JobsPanel";
 import { Renders, type RenderInfo } from "./Renders";
 import { useJobs } from "./use-jobs";
@@ -67,6 +68,7 @@ export function Console(p: Props) {
             <p>Generate each clip on VidoGrid from the prompts above (Audio On, 9:16), then drop them here.</p>
             <ClipsUploader slug={p.slug} clips={p.clips} disabled={!p.hasScript} onQueued={refresh} />
             {!p.hasScript && <small>Write the script first.</small>}
+            <GenerateBox slug={p.slug} hasScript={p.hasScript} missing={p.clips.filter((c) => c.status !== "ready").length} />
           </li>
           <li className="step">
             <h3>4. Align and render</h3>

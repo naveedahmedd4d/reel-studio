@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Reel Studio helper: options</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 38rem; margin: 2rem auto; padding: 0 1rem; color: #1b1712; background: #f4efe6; }
+  h1 { font-size: 1.4rem; } label { display: block; margin: 1rem 0 .25rem; font-weight: 600; }
+  input[type=text], input[type=password], textarea { width: 100%; box-sizing: border-box; padding: .5rem; font: inherit; border: 2px solid #1b1712; background: #fff; }
+  textarea { min-height: 6rem; font-family: ui-monospace, monospace; font-size: 13px; }
+  button { font: inherit; padding: .5rem 1rem; border: 2px solid #1b1712; background: #fff; cursor: pointer; margin: .5rem .5rem 0 0; }
+  button.primary { background: #d4501b; color: #fff; } small { color: #5b534a; display: block; } #msg { margin-top: 1rem; font-weight: 600; }
+  .row { display: flex; gap: 1.5rem; margin-top: 1rem; }
+</style></head><body>
+<h1>Reel Studio helper</h1>
+<p>It makes your clips on the video site while you do something else. It stops and asks you for any check or sign-in. It never solves a check and never sees your password.</p>
+<label for="appUrl">App address</label><input id="appUrl" type="text"><small>Where Reel Studio runs. Usually http://127.0.0.1:3000</small>
+<label for="token">Extension token</label><input id="token" type="password" autocomplete="off"><small>In the project folder run <code>npm run ext:token -- --show</code> and paste the result.</small>
+<label for="siteUrl">Video site address</label><input id="siteUrl" type="text" placeholder="https://..."><small>The page where you make clips. The extension only works on this one site.</small>
+<div><button id="grant">Grant access to the site</button><button id="test">Test connection</button></div>
+<label for="selectors">Page selectors (optional JSON)</label>
+<textarea id="selectors" spellcheck="false">{}</textarea>
+<small>If the extension cannot find something, put a CSS selector here: {"prompt":"#prompt","fileInput":"input[type=file]","generate":"button.go","resultVideo":"video.result"}</small>
+<div class="row"><label><input id="dryRun" type="checkbox"> Dry run (fill the form, do not press Generate)</label></div>
+<button id="save" class="primary">Save</button>
+<p id="msg" role="status"></p>
+<script src="options.js"></script></body></html>
