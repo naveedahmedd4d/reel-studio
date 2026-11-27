@@ -22,7 +22,7 @@ const payloads: Record<JobType, z.ZodType> = {
   ingest_clips: reelPayload.extend({ folder: z.string().min(1).optional() }),
   align: reelPayload,
   build: reelPayload.extend({ lang: z.enum(["ur", "en", "both"]).default("both") }),
-  preview: reelPayload,
+  preview: reelPayload.extend({ lang: z.enum(["ur", "en", "both"]).default("both") }),
 };
 
 export function parseJob(type: string, payload: unknown): { type: JobType; payload: unknown } {

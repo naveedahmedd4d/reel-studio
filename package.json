@@ -15,7 +15,8 @@
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
     "start": "next start -H 127.0.0.1",
-    "align:smoke": "tsx scripts/align-smoke.ts"
+    "align:smoke": "tsx scripts/align-smoke.ts",
+    "build:smoke": "tsx scripts/build-smoke.ts"
   },
   "dependencies": {
     "dotenv": "^18.0.10",

@@ -43,6 +43,7 @@ Language per line is read from the writing script (Arabic = Urdu, Latin = Englis
 | `npm run worker:smoke` | Queue behaviour against the real database |
 | `npm run llm:smoke` | One tiny real call through the Claude CLI |
 | `npm run align:smoke` | ingest_clips then align on a temporary reel, verified by rendering the audio and measuring speech starts |
+| `npm run build:smoke` | ingest, align, preview and build on a temporary reel; checks size, length and speech timing of the real output video |
 | `npm run pipeline:smoke` | analyze, then write_script, on a temporary reel (one real CLI call) |
 
 ## Status
@@ -53,8 +54,13 @@ and a first UI (reel list and reel detail, read-only).
 `analyze` now uses Whisper for speech timings and language.
 `ingest_clips` (matches G1/scene01/3.mp4 names, checks shape, audio and speech, queues align) and `align`
 (clip speech start lands on the original's beat, speed up to 1.3x, silent holds fill gaps, captions at spoken times).
-Not yet: build job (renders a timeline to video), UI actions (upload, run jobs), discovery, browser extension.
+`build` and `preview` render a timeline to 9:16 video with gold captions, frame-exact pieces, loudness levelling
+and fades, into `projects/<slug>/renders/` (never over your old finals). Preview is 540x960 and fast.
+Not yet: background music, TTS-audio reels (`build` refuses them; use reelgen.py), UI actions (upload, run jobs), discovery, browser extension.
 Known limits: without Whisper, `analyze` falls back to silence detection, which finds few beats under continuous music. Whisper `small` makes spelling mistakes in Urdu, so the transcript should be reviewed (editing UI not built yet).
 
 `align` limits: it matches each clip's first word to its beat and uses speed for length. Pauses inside a clip are not re-timed,
 and a clip with speech longer than 1.3x its slot overruns (reported as a warning). Verified on three clips by rendering the audio.
+
+`build` limits: clip-voice reels only, no background music, captions are the script's roman or English text.
+Measured on three clips: finished video speech starts within 20 ms of the beats, length exact; a 17 s reel renders in about 23 s (final) or 9 s (preview) on this Mac.
