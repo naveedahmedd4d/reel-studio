@@ -1,0 +1,116 @@
+{
+  "gendu": {
+    "image": "Characters/gendu.jpg",
+    "url": "https://naveedahmed.me/characters/gendu.jpg",
+    "focus_x": 0.5,
+    "voices": {
+      "en": {
+        "voice": "en-US-GuyNeural",
+        "rate": "+5%",
+        "pitch": "+0Hz"
+      },
+      "ur": {
+        "voice": "ur-PK-AsadNeural",
+        "rate": "+0%",
+        "pitch": "-6Hz"
+      }
+    },
+    "focus_y": 0.05,
+    "pronoun": "He"
+  },
+  "junaid": {
+    "image": "Characters/junaid.jpg",
+    "url": "https://naveedahmed.me/characters/junaid.jpg",
+    "focus_x": 0.5,
+    "voices": {
+      "en": {
+        "voice": "en-GB-RyanNeural",
+        "rate": "+10%",
+        "pitch": "+4Hz"
+      },
+      "ur": {
+        "voice": "ur-PK-AsadNeural",
+        "rate": "+10%",
+        "pitch": "+12Hz"
+      }
+    },
+    "focus_y": 0.2,
+    "pronoun": "He"
+  },
+  "naveed": {
+    "image": "Characters/naveed.jpg",
+    "url": "https://naveedahmed.me/characters/naveed.jpg",
+    "focus_x": 0.57,
+    "voices": {
+      "en": {
+        "voice": "en-IN-PrabhatNeural",
+        "rate": "+0%",
+        "pitch": "+0Hz"
+      },
+      "ur": {
+        "voice": "ur-PK-AsadNeural",
+        "rate": "-4%",
+        "pitch": "+3Hz"
+      }
+    },
+    "focus_y": 0.15,
+    "pronoun": "He"
+  },
+  "hamood": {
+    "image": "Characters/hamood.jpg",
+    "url": "https://naveedahmed.me/characters/hamood.jpg",
+    "pronoun": "He",
+    "focus_x": 0.5,
+    "focus_y": 0.22,
+    "voices": {
+      "en": {
+        "voice": "en-US-GuyNeural",
+        "rate": "+5%",
+        "pitch": "-3Hz"
+      },
+      "ur": {
+        "voice": "ur-PK-AsadNeural",
+        "rate": "+5%",
+        "pitch": "-4Hz"
+      }
+    }
+  },
+  "emaan": {
+    "image": "Characters/emaan.jpg",
+    "url": "https://naveedahmed.me/characters/emaan.jpg",
+    "pronoun": "She",
+    "focus_x": 0.51,
+    "focus_y": 0.3,
+    "voices": {
+      "en": {
+        "voice": "en-US-JennyNeural",
+        "rate": "+5%",
+        "pitch": "+0Hz"
+      },
+      "ur": {
+        "voice": "ur-PK-UzmaNeural",
+        "rate": "+0%",
+        "pitch": "+0Hz"
+      }
+    }
+  },
+  "amina": {
+    "image": "Characters/Amina.jpg",
+    "url": "https://naveedahmed.me/characters/Amina.jpg",
+    "pronoun": "She",
+    "focus_x": 0.5,
+    "focus_y": 0.3,
+    "voices": {
+      "en": {
+        "voice": "en-GB-SoniaNeural",
+        "rate": "+5%",
+        "pitch": "+2Hz"
+      },
+      "ur": {
+        "voice": "ur-PK-UzmaNeural",
+        "rate": "+5%",
+        "pitch": "+4Hz"
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+# Local data, never committed (photos of people, source clips, finished videos)
+Characters/
+projects/*/
+out/
+PERSONAL/
+.venv/
+__pycache__/
+.pytest_cache/
