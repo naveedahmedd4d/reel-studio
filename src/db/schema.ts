@@ -41,6 +41,24 @@ export const candidates = pgTable("candidates", {
   createdAt: now(),
 }, (t) => [unique().on(t.platform, t.platformVideoId)]);
 
+/** The daily "what is viral" run per platform: the Auto switch, its numbers, and what the last run did. */
+export const viralSettings = pgTable("viral_settings", {
+  platform: text("platform").primaryKey(), // instagram | tiktok
+  enabled: boolean("enabled").notNull().default(false),
+  hashtags: jsonb("hashtags").notNull().default(sql`'[]'::jsonb`),
+  perHashtag: integer("per_hashtag").notNull().default(10),
+  runHour: integer("run_hour").notNull().default(9), // local hour (0-23) the daily run is due from
+  lastRunAt: timestamp("last_run_at", { withTimezone: true }),
+  lastStatus: text("last_status"), // "ok" or an error message
+  lastItems: integer("last_items"),
+  lastNew: integer("last_new"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  check("viral_platform_chk", sql`${t.platform} in ('instagram','tiktok')`),
+  check("viral_per_chk", sql`${t.perHashtag} between 1 and 100`),
+  check("viral_hour_chk", sql`${t.runHour} between 0 and 23`),
+]);
+
 export const reels = pgTable("reels", {
   id: serial("id").primaryKey(),
   slug: text("slug").notNull().unique(),

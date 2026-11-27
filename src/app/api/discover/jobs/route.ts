@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export function GET(req: Request) {
   return handle(req, async () => {
     const { db } = getDb();
-    const rows = await db.select().from(jobs).where(inArray(jobs.type, ["fetch_link", "sync_source", "download_video"])).orderBy(desc(jobs.id)).limit(8);
+    const rows = await db.select().from(jobs).where(inArray(jobs.type, ["fetch_link", "sync_source", "download_video", "viral_run"])).orderBy(desc(jobs.id)).limit(8);
     return Response.json({ worker: await workerOnline(), jobs: rows });
   });
 }

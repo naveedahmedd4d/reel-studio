@@ -6,6 +6,7 @@ import { postJson } from "../../lib/client";
 import { recentlyCreated } from "../../discover/notice";
 import { JobsPanel } from "../reel/[slug]/JobsPanel";
 import type { JobsData } from "../reel/[slug]/use-jobs";
+import { AutoRuns } from "./AutoRuns";
 import { Feed, type Candidate } from "./Feed";
 import { Sources, type Source } from "./Sources";
 import { usePoll } from "./use-poll";
@@ -48,6 +49,7 @@ export function Discover() {
         </p>
       )}
       <Feed items={feed.data?.candidates ?? []} sort={sort} onSort={setSort} platform={platform} onPlatform={setPlatform} scope={scope} onScope={setScope} pk={pk} onPk={setPk} onChanged={refresh} />
+      <AutoRuns workerOnline={jobs.data?.worker.online ?? false} onChanged={refresh} />
       <Sources sources={src.data?.sources ?? []} modes={feed.data?.modes ?? {}} onChanged={refresh} />
       <JobsPanel data={jobs.data} title="Activity" />
     </>

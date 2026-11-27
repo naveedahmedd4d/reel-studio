@@ -1,0 +1,19 @@
+import { z } from "zod";
+import { getDb } from "../../../../db/client";
+import { handle } from "../../../../lib/api";
+import { HttpError } from "../../../../lib/security";
+import { queueRun } from "../../../../viral/run";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+/** "Run now": queue one paid run for a platform, using its saved settings. */
+export function POST(req: Request) {
+  return handle(req, async () => {
+    const { platform } = z.object({ platform: z.enum(["instagram", "tiktok"]) }).parse(await req.json().catch(() => ({})));
+    if (!process.env.APIFY_TOKEN) throw new HttpError(400, "APIFY_TOKEN is not set. Put it in .env first.");
+    const id = await queueRun(getDb().db, platform);
+    if (id === null) throw new HttpError(409, "a run for this platform is already waiting or running");
+    return Response.json({ id }, { status: 201 });
+  });
+}

@@ -1,6 +1,7 @@
 import { hostname } from "node:os";
 import { connect } from "../db/client";
 import { enqueueDueTrending } from "../discover/schedule";
+import { enqueueDueViral } from "../viral/run";
 import { heartbeat, requeueStale } from "../jobs/queue";
 import { runOnce } from "./run";
 
@@ -32,6 +33,12 @@ async function main() {
         if (queued) console.log(`queued ${queued} trending refresh(es)`);
       } catch (e) {
         console.error("trending check failed", e instanceof Error ? e.message : e);
+      }
+      try {
+        const viral = await enqueueDueViral(db);
+        if (viral) console.log(`queued ${viral} daily viral run(s)`);
+      } catch (e) {
+        console.error("daily viral check failed", e instanceof Error ? e.message : e);
       }
     }
     try {

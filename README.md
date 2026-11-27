@@ -105,6 +105,14 @@ It needs the migration `drizzle/0002` (four new columns on `candidates`); videos
 Keys are read from `.env.local` and then `.env`; an empty value (such as `YOUTUBE_API_KEY=` in `.env.local`) counts as unset, so it no longer hides the real key in `.env`.
 **Restart `npm run worker` after updating**: the worker only reads the key and the daily refresh code when it starts.
 
+### Daily viral lists on /discover (Auto switch)
+
+The "Daily viral lists" section has a card per platform (TikTok, Instagram): an **Auto daily** on/off switch, the **hashtags** (up to 6), **videos per hashtag** (1 to 100) and the hour the daily run starts.
+The numbers show a live cost estimate (about $3.70 per 1,000 TikTok items and $2.60 per 1,000 Instagram items, measured on 2026-11-27) and turn red when a month of runs would pass Apify's free $5.
+**Run now** queues one run with the saved numbers. Settings are saved in the `viral_settings` table (migration `drizzle/0003`); Auto starts OFF, with 2 hashtags x 10 each (about $3.80 a month for both).
+With Auto on, the worker queues a run once the daily hour has passed and none has run since (it also catches up if the app was off), checking every 10 minutes. It needs `APIFY_TOKEN` and the worker running.
+A failed run is recorded on the card and is not retried (a paid run is never repeated by the job queue). **Restart `npm run worker` after updating**, or Auto will do nothing.
+
 ### Instagram and TikTok viral clips (one paid Apify run each)
 
 `npm run tiktok:viral` does the same for TikTok (default hashtags `pakistan pakistanitiktok lahore karachi`, actor `clockworks~tiktok-scraper`, override with `APIFY_TIKTOK_ACTOR`),
