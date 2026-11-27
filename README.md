@@ -105,6 +105,19 @@ It needs the migration `drizzle/0002` (four new columns on `candidates`); videos
 Keys are read from `.env.local` and then `.env`; an empty value (such as `YOUTUBE_API_KEY=` in `.env.local`) counts as unset, so it no longer hides the real key in `.env`.
 **Restart `npm run worker` after updating**: the worker only reads the key and the daily refresh code when it starts.
 
+### Instagram and TikTok viral clips (one paid Apify run each)
+
+`npm run tiktok:viral` does the same for TikTok (default hashtags `pakistan pakistanitiktok lahore karachi`, actor `clockworks~tiktok-scraper`, override with `APIFY_TIKTOK_ACTOR`),
+with the same options, caps and output files (`tiktok-<date>*.json`). Not tested against the live actor either. TikTok's Creative Center lists a country's trending hashtags
+(ads.tiktok.com/business/creativecenter, country Pakistan): use those as `--hashtags` for a better list.
+
+Instagram has no country chart, so `npm run ig:viral` makes **one** Apify run over a few hashtags (default `pakistan lahore karachi pakistanireels`,
+40 reels each), ranks the reels by views per hour, prints the list, and adds them to the Discover feed (pick "Instagram").
+It also writes `<DATA_DIR>/feeds/instagram-YYYY-MM-DD-raw.json` (what Apify returned, saved first because the run is paid) and `instagram-YYYY-MM-DD.json` (the ranking).
+Options: `--hashtags a,b --per 60 --min-views 50000 --top 25 --dry --no-save`. `--dry` shows the plan and spends nothing. One run asks for at most hashtags x per items (hard caps: 6 and 100).
+Needs `APIFY_TOKEN` in `.env`; check the price in your Apify console. The default actor is `apify~instagram-hashtag-scraper` (override with `APIFY_INSTAGRAM_HASHTAG_ACTOR`).
+**Not tested against the live actor yet** (no token): if the first run's field names differ, the raw file shows what to adjust. Scraping Instagram goes against its terms even for public data.
+
 ## The reel page flow
 
 The reel page is a guided flow, one step at a time: **1 Analyze** (runs by itself after you add the video, then shows length, language, the speaking moments and what was said),

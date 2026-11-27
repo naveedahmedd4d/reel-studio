@@ -172,8 +172,11 @@ export function normalizeApify(item: Record<string, unknown>, platform: "instagr
   const url = str(item.webVideoUrl) ?? str(item.url) ?? str(item.postUrl);
   const id = str(item.shortCode) ?? str(item.id);
   if (!url || !id) return null;
+  const title = str(item.caption) ?? str(item.text);
+  const channelTitle = str(item.ownerUsername) ?? str(item.ownerFullName) ?? str((item.authorMeta as Record<string, unknown> | undefined)?.name);
   return {
-    platform, platformVideoId: id, url, title: str(item.caption) ?? str(item.text),
+    channelTitle, pakistani: classifyPakistani({ title, channelTitle }),
+    platform, platformVideoId: id, url, title,
     views: num(item.videoPlayCount) ?? num(item.playsCount) ?? num(item.playCount) ?? num(item.videoViewCount),
     likes: num(item.likesCount) ?? num(item.diggCount),
     durationSec: num(item.videoDuration) ?? num(meta.duration),

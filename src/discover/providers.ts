@@ -119,4 +119,32 @@ export async function apifyProfile(platform: "instagram" | "tiktok", handle: str
   return items.flatMap((i) => { const c = normalizeApify(i, platform); return c ? [c] : []; });
 }
 
+const HASHTAG_ACTOR: Record<"instagram" | "tiktok", string> = {
+  instagram: process.env.APIFY_INSTAGRAM_HASHTAG_ACTOR ?? "apify~instagram-hashtag-scraper",
+  tiktok: process.env.APIFY_TIKTOK_ACTOR ?? "clockworks~tiktok-scraper",
+};
+const hashtagInput = (platform: "instagram" | "tiktok", hashtags: string[], per: number) => platform === "instagram"
+  ? { hashtags, resultsType: "reels", resultsLimit: per }
+  : { hashtags, resultsPerPage: per, shouldDownloadVideos: false, shouldDownloadCovers: false, shouldDownloadSubtitles: false };
+
+/**
+ * Recent Instagram reels or TikTok videos under some hashtags, in ONE Apify run (the actor's raw items, unchanged).
+ * The token goes in a header, so it is never part of a URL or an error message. Untested against the live actor:
+ * the caller saves the raw items so a paid run is never lost if a field name needs adjusting.
+ */
+export async function apifyHashtagItems(
+  token: string, platform: "instagram" | "tiktok", hashtags: string[], perHashtag: number, fetcher: typeof fetch = fetch,
+): Promise<Record<string, unknown>[]> {
+  const res = await fetcher(`https://api.apify.com/v2/acts/${HASHTAG_ACTOR[platform]}/run-sync-get-dataset-items`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify(hashtagInput(platform, hashtags, perHashtag)),
+    signal: AbortSignal.timeout(290_000),
+  });
+  if (!res.ok) throw new Error(`apify failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
+  const items = await res.json();
+  if (!Array.isArray(items)) throw new Error("apify returned something that is not a list of items");
+  return items as Record<string, unknown>[];
+}
+
 export type { Platform };
