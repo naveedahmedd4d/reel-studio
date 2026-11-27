@@ -1,0 +1,84 @@
+import type { z } from "zod";
+import { QuotaError } from "../jobs/logic";
+import { claudeCli } from "./claude-cli";
+import { openrouter } from "./openrouter";
+
+export interface CompleteRequest {
+  system?: string;
+  prompt: string;
+  /** Absolute paths to local images the model should look at. */
+  images?: string[];
+}
+
+export interface Backend {
+  name: string;
+  available(): boolean;
+  complete(req: CompleteRequest): Promise<string>;
+}
+
+export interface LlmRequest<T> extends CompleteRequest {
+  task: string;
+  schema: z.ZodType<T>;
+  /** Override the backend order (used in tests). */
+  backends?: Backend[];
+}
+
+/** Which backends each task tries, in order. Claude CLI (your Pro plan) is the default. */
+const ORDER: Record<string, string[]> = {
+  write_script: ["claude-cli"],
+  clean_transcript: ["openrouter", "claude-cli"],
+  transliterate: ["openrouter", "claude-cli"],
+};
+const DEFAULT_ORDER = ["claude-cli"];
+
+export function backendsFor(task: string, all: Backend[] = [claudeCli, openrouter]): Backend[] {
+  return (ORDER[task] ?? DEFAULT_ORDER).flatMap((n) => all.filter((b) => b.name === n));
+}
+
+/** Pull a JSON value out of model text: plain, fenced, or surrounded by prose. */
+export function extractJson(text: string): unknown {
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text)?.[1];
+  const candidates = [text.trim(), fenced?.trim(), text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)];
+  for (const c of candidates) {
+    if (!c) continue;
+    try {
+      return JSON.parse(c);
+    } catch {
+      /* try the next candidate */
+    }
+  }
+  throw new Error("no JSON found in model output");
+}
+
+async function attempt<T>(b: Backend, req: LlmRequest<T>): Promise<T> {
+  let prompt = req.prompt;
+  let lastError = "";
+  for (let i = 0; i < 2; i++) {
+    const text = await b.complete({ system: req.system, images: req.images, prompt });
+    try {
+      return req.schema.parse(extractJson(text));
+    } catch (e) {
+      lastError = e instanceof Error ? e.message : String(e);
+      prompt = `${req.prompt}\n\nYour previous reply did not match the required JSON format:\n${lastError}\nReply again with only the corrected JSON.`;
+    }
+  }
+  throw new Error(`${b.name}: output failed validation twice: ${lastError}`);
+}
+
+/** Run a task on the first backend that works. Quota falls through, and surfaces if it is the only reason left. */
+export async function llm<T>(req: LlmRequest<T>): Promise<T> {
+  const list = (req.backends ?? backendsFor(req.task)).filter((b) => b.available());
+  if (!list.length) throw new Error(`no available backend for task '${req.task}'`);
+  let quota: QuotaError | null = null;
+  let lastError: unknown = null;
+  for (const b of list) {
+    try {
+      return await attempt(b, req);
+    } catch (e) {
+      if (e instanceof QuotaError) quota = e;
+      else lastError = e;
+    }
+  }
+  if (quota && !lastError) throw quota;
+  throw lastError instanceof Error ? lastError : new Error(String(lastError));
+}
