@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.next/
+reels/
+*.mp4
+*.mov
+*.mp3
+.DS_Store
+.venv/
+__pycache__/
