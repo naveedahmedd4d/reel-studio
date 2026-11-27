@@ -11,17 +11,25 @@
     "worker": "tsx src/worker/index.ts",
     "worker:smoke": "tsx scripts/worker-smoke.ts",
     "llm:smoke": "tsx scripts/llm-smoke.ts",
-    "pipeline:smoke": "tsx scripts/pipeline-smoke.ts"
+    "pipeline:smoke": "tsx scripts/pipeline-smoke.ts",
+    "dev": "next dev -H 127.0.0.1",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1"
   },
   "dependencies": {
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
+    "next": "^16.4.6",
     "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

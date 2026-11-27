@@ -10,3 +10,7 @@ reels/
 .DS_Store
 .venv/
 __pycache__/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.claude/

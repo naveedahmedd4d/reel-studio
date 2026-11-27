@@ -23,6 +23,7 @@ Rebuilds a finished reel in a temp folder and compares it with the approved fina
 
 | Command | What it does |
 |---|---|
+| `npm run dev` | Start the UI at http://127.0.0.1:3000 (reel list, reel detail, worker status) |
 | `npm test` | Unit tests (schemas, job logic, llm, analyze, script prompt) |
 | `npm run db:migrate` | Apply migrations to Neon |
 | `npm run backfill` | Import existing reelgen projects into Neon (idempotent) |
@@ -34,6 +35,7 @@ Rebuilds a finished reel in a temp folder and compares it with the approved fina
 ## Status
 
 Done: step 0 gate, step 1 schemas/tables/backfill, step 2 job queue and worker, step 3 `llm()` with Claude CLI,
-`analyze` (silence-based beats and contact sheet) and `write_script` (blueprint-only prompt, copy check).
-Not yet: Whisper language detection, `align`, clips ingest, build job, UI, discovery, browser extension.
+`analyze` (silence-based beats and contact sheet), `write_script` (blueprint-only prompt, copy check),
+and a first UI (reel list and reel detail, read-only).
+Not yet: Whisper language detection, `align`, clips ingest, build job, UI actions (upload, run jobs), discovery, browser extension.
 Known limit: `analyze` finds speech by silence, so a source with continuous music finds few beats. Whisper timestamps will fix that.

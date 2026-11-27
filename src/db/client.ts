@@ -11,3 +11,10 @@ export function connect() {
   const pool = new pg.Pool({ connectionString: url, max: 4 });
   return { db: drizzle(pool, { schema }), pool };
 }
+
+const globalForDb = globalThis as unknown as { __reelDb?: ReturnType<typeof connect> };
+
+/** One shared pool per server process (survives Next.js hot reloads). */
+export function getDb() {
+  return (globalForDb.__reelDb ??= connect());
+}

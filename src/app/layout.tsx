@@ -1,0 +1,28 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { workerOnline } from "../lib/data";
+import "./globals.css";
+
+export const metadata: Metadata = { title: "Reel Studio", description: "Remake trending reels with your own characters" };
+export const dynamic = "force-dynamic";
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const worker = await workerOnline().catch(() => ({ online: false, lastSeen: null }));
+  return (
+    <html lang="en">
+      <body>
+        <header className="bar">
+          <Link href="/" className="brand" aria-label="Reel Studio home">
+            <span className="brand-mark" aria-hidden="true" />
+            Reel Studio
+          </Link>
+          <p className={`worker ${worker.online ? "worker-on" : "worker-off"}`} role="status">
+            <span className="dot" aria-hidden="true" />
+            Worker {worker.online ? "online" : "offline"}
+          </p>
+        </header>
+        <main>{children}</main>
+      </body>
+    </html>
+  );
+}
