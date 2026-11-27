@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { characterImages, getReelDetail, listCharacterNames } from "../../../lib/data";
 import { CLIP_SETTINGS, allPromptsText, clipCards } from "../../../script/cards";
+import { ReelActions } from "../../ReelActions";
 import { Flow } from "./Flow";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ export default async function ReelPage({ params }: { params: Promise<{ slug: str
       <p className="crumb"><Link href="/">Reels</Link> / {reel.slug}</p>
       <h1 className="title">{reel.title ?? reel.slug}</h1>
       <p className="lede">{reel.language === "ur" ? "Urdu" : reel.language === "en" ? "English" : "Urdu and English"} · audio: {reel.audioSource}</p>
+      <ReelActions slug={reel.slug} title={reel.title ?? reel.slug} after="home" />
       <Flow
         slug={reel.slug}
         state={reel.state}

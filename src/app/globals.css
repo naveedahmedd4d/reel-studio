@@ -128,7 +128,12 @@ main { max-width: 56rem; margin: 0 auto; padding: var(--space-4) clamp(1rem, 5vw
 .btn-primary { background: var(--signal); color: var(--paper); }
 .btn-primary:hover:not(:disabled) { background: var(--signal-ink); }
 .btn-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-
+.btn-danger { color: var(--bad); border-color: var(--bad); box-shadow: 3px 3px 0 var(--bad); }
+.btn-danger:hover:not(:disabled) { background: var(--bad); color: var(--paper); box-shadow: 4px 4px 0 var(--ink); }
+.reel-actions { padding: 0 var(--space-1) var(--space-2) calc(4.5rem + var(--space-2) + var(--space-1)); }
+.reel-actions .inline-form { margin-bottom: 0; }
+.reel-actions .confirm { padding: var(--space-2); border: 2px solid var(--bad); background: var(--paper-2); max-width: 40rem; }
+.reel-actions .confirm p { margin: 0 0 var(--space-2); }
 .form { display: grid; gap: var(--space-3); max-width: 34rem; }
 .field { display: grid; gap: 0.35rem; }
 .field > span { font-family: var(--mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; }

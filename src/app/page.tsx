@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { listReels } from "../lib/data";
+import { ReelActions } from "./ReelActions";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,7 @@ export default async function ReelsPage() {
                     <span className="reel-clips">{r.clipsReady}/{r.clipsTotal} clips</span>
                   </span>
                 </Link>
+                <ReelActions slug={r.slug} title={r.title ?? r.slug} />
               </li>
             );
           })}
