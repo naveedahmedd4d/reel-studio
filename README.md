@@ -84,3 +84,6 @@ Discover status: tested with a local video link (yt-dlp generic extractor), the 
 and with a real YouTube channel through yt-dlp (20 videos, views, dates, thumbnails). NOT tested: the YouTube Data API and Apify paths (no keys),
 and Instagram or TikTok (often need a login or Apify). yt-dlp's date for YouTube lists is approximate. Downloading other people's videos may break
 their platform's terms, and remaking them can draw copyright claims: keep the original private and write your own script.
+
+`align` now keeps each clip playing after its last word until the next clip starts (or the original ends), so the picture only freezes when a clip runs out of footage.
+The align log shows how long the picture is frozen. Smoke tests refuse to run while a worker is online (they would fight over jobs): stop the worker first.

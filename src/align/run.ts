@@ -33,11 +33,12 @@ export async function align({ job, log }: JobContext, db: Db): Promise<void> {
   });
 
   const lang = script.language === "en" ? "en" : "ur";
-  const { timeline, report } = alignClips({ beats: speech, slots, durationSec: beats.durationSec, lang, audioSource: reel.audioSource as "clip_voice" | "tts" | "original" });
-  for (const r of report) await log(`${r.slot}: offset ${r.offsetMs ?? "?"} ms, speed ${r.speed ?? "-"}${r.warnings.length ? `, ${r.warnings.join(", ")}` : ""}`);
+  const { timeline, report, frozenSec } = alignClips({ beats: speech, slots, durationSec: beats.durationSec, lang, audioSource: reel.audioSource as "clip_voice" | "tts" | "original" });
+  for (const r of report) await log(`${r.slot}: offset ${r.offsetMs ?? "?"} ms, speed ${r.speed ?? "-"}${r.extraFootageSec ? `, +${r.extraFootageSec}s footage` : ""}${r.warnings.length ? `, ${r.warnings.join(", ")}` : ""}`);
 
   const [prev] = await db.select({ v: t.timelines.version }).from(t.timelines)
     .where(eq(t.timelines.reelId, reel.id)).orderBy(sql`version desc`).limit(1);
   await db.insert(t.timelines).values({ reelId: reel.id, lang, version: (prev?.v ?? 0) + 1, json: timeline });
+  await log(`picture frozen for ${frozenSec.toFixed(1)}s of ${beats.durationSec.toFixed(1)}s`);
   await log(`timeline saved (${timeline.pieces.length} pieces, ${timeline.captions.length} captions)`);
 }

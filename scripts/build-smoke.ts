@@ -7,6 +7,7 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { chunksFromSilenceLog, silenceArgs } from "../src/analyze/beats";
 import { connect } from "../src/db/client";
+import { assertNoWorker } from "./lib/no-worker";
 import { beats, clips, files, reels, scripts, timelines } from "../src/db/schema";
 import { enqueue } from "../src/jobs/queue";
 import { beatsSchema, scriptSchema, timelineSchema } from "../src/schemas";
@@ -19,6 +20,7 @@ const TARGETS = [[1.0, 4.5], [6.0, 10.0], [11.5, 15.5]] as const;
 
 async function main() {
   const { db, pool } = connect();
+  await assertNoWorker(db);
   const incoming = path.join(DATA, "projects", `${SLUG}-incoming`);
   try {
     mkdirSync(incoming, { recursive: true });
@@ -47,7 +49,7 @@ async function main() {
     assert.equal(await runOnce(db, "smoke"), "done", "ingest queued align and it ran");
     const [tl] = await db.select().from(timelines).where(eq(timelines.reelId, id));
     const timeline = timelineSchema.parse(tl!.json);
-    console.log("ok: align saved a timeline:", timeline.report!.map((r) => `${r.slot} offset ${r.offsetMs}ms speed ${r.speed}`).join(" | "));
+    console.log("ok: align saved a timeline:", timeline.report!.map((r) => `${r.slot} offset ${r.offsetMs}ms speed ${r.speed} +${r.extraFootageSec ?? 0}s footage`).join(" | "));
 
     const probe = (f: string) => spawnSync("ffmpeg", ["-hide_banner", "-i", f], { encoding: "utf8" }).stderr;
     const render = (key: string) => path.join(DATA, key);

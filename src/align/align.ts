@@ -20,6 +20,8 @@ export interface AlignInput {
   audioSource: "clip_voice" | "tts" | "original";
   maxSpeed?: number;
   tailPad?: number;
+  /** Keep playing a clip after its last word until the next clip starts (default true). Off = freeze right after the speech. */
+  extendIntoGaps?: boolean;
 }
 
 const ms = (n: number) => Math.round(n * 1000) / 1000;
@@ -32,11 +34,11 @@ const LATE_MS = 50;
  * Gaps are filled with silent holds so the result is exactly as long as the original.
  * Limitation: pauses inside a clip are not re-timed yet; only the start is matched and the speed handles the length.
  */
-export function alignClips(input: AlignInput): { timeline: Timeline; report: NonNullable<Timeline["report"]> } {
+export function alignClips(input: AlignInput): { timeline: Timeline; report: NonNullable<Timeline["report"]>; frozenSec: number } {
   const maxSpeed = input.maxSpeed ?? MAX_SPEED;
   const tailPad = input.tailPad ?? 0.25;
   const report: NonNullable<Timeline["report"]> = [];
-  const placed: { slot: string; at: number; srcStart: number; srcEnd: number; speed: number }[] = [];
+  const placed: { slot: string; at: number; srcStart: number; srcEnd: number; speed: number; clipDuration: number }[] = [];
   const captions: Timeline["captions"] = [];
   let cursor = 0;
 
@@ -71,13 +73,26 @@ export function alignClips(input: AlignInput): { timeline: Timeline; report: Non
     const offsetMs = Math.round((speechStart - beat.start) * 1000);
     if (offsetMs > LATE_MS) warnings.push("started_late");
 
-    placed.push({ slot: s.slot, at: ms(at), srcStart: ms(srcStart), srcEnd: ms(srcEnd), speed });
+    placed.push({ slot: s.slot, at: ms(at), srcStart: ms(srcStart), srcEnd: ms(srcEnd), speed, clipDuration: s.clipDuration });
     captions.push({ start: ms(speechStart), end: ms(Math.min(speechEnd, input.durationSec)), text: s.text, language: s.language });
     report.push({
       slot: s.slot, beatId: beat.id, slotStart: beat.start, placedSpeechStart: ms(speechStart), offsetMs,
       speed: ms(speed), overrunSec: ms(Math.max(0, speechEnd - beat.end)), warnings,
     });
     cursor = at + (srcEnd - srcStart) / speed;
+  }
+
+  // Use the clip's own footage after the last word, up to where the next clip starts (or the original ends),
+  // so the picture keeps moving. Only when a clip runs out of footage does the last frame freeze.
+  if (input.extendIntoGaps !== false) {
+    placed.forEach((p, i) => {
+      const limit = i + 1 < placed.length ? placed[i + 1]!.at : input.durationSec;
+      const reach = p.srcStart + Math.max(0, limit - p.at) * p.speed;
+      const srcEnd = ms(Math.min(p.clipDuration, Math.max(p.srcEnd, reach)));
+      const extra = (srcEnd - p.srcEnd) / p.speed;
+      if (extra > 0) report.find((r) => r.slot === p.slot)!.extraFootageSec = ms(extra);
+      p.srcEnd = srcEnd;
+    });
   }
 
   // Never run past the original: trim the last clip if needed.
@@ -102,8 +117,9 @@ export function alignClips(input: AlignInput): { timeline: Timeline; report: Non
   });
   if (last) hold(input.durationSec, last.slot);
 
+  const frozenSec = ms(pieces.filter((p) => p.kind === "silent").reduce((a, p) => a + (p.srcEnd - p.srcStart), 0));
   const timeline = timelineSchema.parse({
     schema: 1, lang: input.lang, durationSec: input.durationSec, audioSource: input.audioSource, pieces, captions, report,
   });
-  return { timeline, report };
+  return { timeline, report, frozenSec };
 }

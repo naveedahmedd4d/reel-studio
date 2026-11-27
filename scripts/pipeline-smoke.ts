@@ -5,6 +5,7 @@ import { existsSync, rmSync } from "node:fs";
 import path from "node:path";
 import { eq } from "drizzle-orm";
 import { connect } from "../src/db/client";
+import { assertNoWorker } from "./lib/no-worker";
 import { beats, clips, reels, scripts } from "../src/db/schema";
 import { enqueue } from "../src/jobs/queue";
 import { scriptSchema } from "../src/schemas";
@@ -14,6 +15,7 @@ const SLUG = "smoke-pipeline";
 
 async function main() {
   const { db, pool } = connect();
+  await assertNoWorker(db);
   const data = process.env.DATA_DIR ?? "";
   try {
     const [reel] = await db.insert(reels).values({ slug: SLUG, title: "Smoke test", language: "en", originalKey: "projects/pizza-night/clips/scene03.mp4" })

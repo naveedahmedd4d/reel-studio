@@ -33,6 +33,8 @@ export const alignReportEntry = z.object({
   offsetMs: z.number().optional(),
   speed: z.number().optional(),
   overrunSec: z.number().optional(),
+  /** Seconds of the clip's own footage played after the last word, instead of a frozen frame. */
+  extraFootageSec: z.number().optional(),
   warnings: z.array(z.string()),
 });
 

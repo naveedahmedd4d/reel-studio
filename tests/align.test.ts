@@ -5,8 +5,8 @@ import { timelineSchema } from "../src/schemas";
 const beat = (id: string, start: number, end: number) => ({ id, start, end, kind: "speech" as const });
 const slot = (s: string, beatId: string, clipDuration: number, chunks: [number, number][], text = "hello"): SlotInput =>
   ({ slot: s, beatId, clipDuration, chunks, text, language: "en" });
-const run = (slots: SlotInput[], beats: ReturnType<typeof beat>[], durationSec: number) =>
-  alignClips({ beats, slots, durationSec, lang: "en", audioSource: "clip_voice" });
+const run = (slots: SlotInput[], beats: ReturnType<typeof beat>[], durationSec: number, extendIntoGaps = true) =>
+  alignClips({ beats, slots, durationSec, lang: "en", audioSource: "clip_voice", extendIntoGaps });
 
 describe("alignClips", () => {
   it("lands the clip's first word on the beat start", () => {
@@ -79,5 +79,58 @@ describe("alignClips", () => {
       t = p.at + (p.srcEnd - p.srcStart) / p.speed;
     }
     expect(t).toBeLessThanOrEqual(7.001);
+  });
+});
+
+
+describe("alignClips: use the clip's spare footage instead of freezing", () => {
+  const two = (clipA: number, clipB = 4, duration = 12, extend = true) =>
+    run([slot("G1", "b1", clipA, [[0.5, 2.5]]), slot("G2", "b2", clipB, [[0.2, 1.8]])], [beat("b1", 1, 3), beat("b2", 5, 6.6)], duration, extend);
+
+  it("keeps playing a clip until the next clip starts, so nothing freezes between them", () => {
+    const { timeline } = two(6);
+    const [first, second] = timeline.pieces.filter((p) => p.kind === "clip");
+    expect(first!.at + (first!.srcEnd - first!.srcStart) / first!.speed).toBeCloseTo(second!.at, 2);
+    expect(timeline.pieces.filter((p) => p.kind === "silent").some((p) => p.at > first!.at && p.at < second!.at)).toBe(false);
+  });
+
+  it("freezes only after the clip runs out of footage", () => {
+    const { timeline } = two(3);
+    const first = timeline.pieces.find((p) => p.kind === "clip")!;
+    expect(first.srcEnd).toBe(3);
+    const hold = timeline.pieces.find((p) => p.kind === "silent" && p.at > first.at)!;
+    expect(hold.at).toBeCloseTo(first.at + 3, 2);
+  });
+
+  it("plays the last clip on towards the end of the original", () => {
+    const { timeline, frozenSec } = two(6, 9, 9.5);
+    const last = timeline.pieces.filter((p) => p.kind === "clip").at(-1)!;
+    expect(last.at + (last.srcEnd - last.srcStart) / last.speed).toBeCloseTo(9.5, 2);
+    expect(frozenSec).toBeCloseTo(0.5, 1); // only the 0.5 s lead-in before the first clip is a held frame
+  });
+
+  it("respects the speed when extending", () => {
+    const { timeline } = run([slot("G1", "b1", 8, [[0, 5]]), slot("G2", "b2", 4, [[0.2, 1.8]])], [beat("b1", 0, 3), beat("b2", 7, 8.6)], 10);
+    const first = timeline.pieces.find((p) => p.kind === "clip")!;
+    expect(first.speed).toBe(1.3);
+    expect(first.at + (first.srcEnd - first.srcStart) / first.speed).toBeLessThanOrEqual(timeline.pieces.filter((p) => p.kind === "clip")[1]!.at + 0.002);
+  });
+
+  it("does not move where speech starts", () => {
+    const { report } = two(6);
+    expect(report.map((r) => r.offsetMs)).toEqual([0, 0]);
+  });
+
+  it("can be switched off", () => {
+    const { timeline } = two(6, 4, 12, false);
+    const first = timeline.pieces.find((p) => p.kind === "clip")!;
+    expect(first.srcEnd).toBeCloseTo(2.75);
+  });
+
+  it("reports how much footage was added and how long the picture is frozen", () => {
+    const on = two(6);
+    const off = two(6, 4, 12, false);
+    expect(on.report[0]!.extraFootageSec).toBeGreaterThan(1);
+    expect(off.frozenSec).toBeGreaterThan(on.frozenSec);
   });
 });
