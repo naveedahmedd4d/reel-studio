@@ -28,3 +28,5 @@ export const beatsSchema = z
   );
 
 export type Beats = z.infer<typeof beatsSchema>;
+
+export type Beat = z.infer<typeof beat>;

@@ -14,7 +14,8 @@
     "pipeline:smoke": "tsx scripts/pipeline-smoke.ts",
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
-    "start": "next start -H 127.0.0.1"
+    "start": "next start -H 127.0.0.1",
+    "align:smoke": "tsx scripts/align-smoke.ts"
   },
   "dependencies": {
     "dotenv": "^18.0.10",

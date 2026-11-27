@@ -19,7 +19,7 @@ const payloads: Record<JobType, z.ZodType> = {
   download_video: z.object({ url: z.string().url(), reelSlug: reelPayload.shape.reelSlug.optional() }),
   analyze: reelPayload,
   write_script: reelPayload.extend({ characters: z.array(z.string().min(1)).min(1).optional() }),
-  ingest_clips: reelPayload,
+  ingest_clips: reelPayload.extend({ folder: z.string().min(1).optional() }),
   align: reelPayload,
   build: reelPayload.extend({ lang: z.enum(["ur", "en", "both"]).default("both") }),
   preview: reelPayload,

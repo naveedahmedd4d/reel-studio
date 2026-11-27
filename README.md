@@ -42,6 +42,7 @@ Language per line is read from the writing script (Arabic = Urdu, Latin = Englis
 | `npm run worker` | Start the local worker (polls the Neon job queue) |
 | `npm run worker:smoke` | Queue behaviour against the real database |
 | `npm run llm:smoke` | One tiny real call through the Claude CLI |
+| `npm run align:smoke` | ingest_clips then align on a temporary reel, verified by rendering the audio and measuring speech starts |
 | `npm run pipeline:smoke` | analyze, then write_script, on a temporary reel (one real CLI call) |
 
 ## Status
@@ -50,5 +51,10 @@ Done: step 0 gate, step 1 schemas/tables/backfill, step 2 job queue and worker, 
 `analyze` (silence-based beats and contact sheet), `write_script` (blueprint-only prompt, copy check),
 and a first UI (reel list and reel detail, read-only).
 `analyze` now uses Whisper for speech timings and language.
-Not yet: `align`, clips ingest, build job, UI actions (upload, run jobs), discovery, browser extension.
+`ingest_clips` (matches G1/scene01/3.mp4 names, checks shape, audio and speech, queues align) and `align`
+(clip speech start lands on the original's beat, speed up to 1.3x, silent holds fill gaps, captions at spoken times).
+Not yet: build job (renders a timeline to video), UI actions (upload, run jobs), discovery, browser extension.
 Known limits: without Whisper, `analyze` falls back to silence detection, which finds few beats under continuous music. Whisper `small` makes spelling mistakes in Urdu, so the transcript should be reviewed (editing UI not built yet).
+
+`align` limits: it matches each clip's first word to its beat and uses speed for length. Pauses inside a clip are not re-timed,
+and a clip with speech longer than 1.3x its slot overruns (reported as a warning). Verified on three clips by rendering the audio.

@@ -2,6 +2,8 @@ import { QuotaError, type JobType } from "../jobs/logic";
 import type { ClaimedJob, Db } from "../jobs/queue";
 import { analyze } from "../analyze/run";
 import { writeScript } from "../script/run";
+import { ingestClips } from "../clips/run";
+import { align } from "../align/run";
 
 export interface JobContext {
   job: ClaimedJob;
@@ -26,4 +28,4 @@ const noop: Handler = async ({ job, log, progress }) => {
 };
 
 /** Handlers are added as each pipeline step lands. Allowlisted types without one fail clearly. */
-export const handlers: Partial<Record<JobType, Handler>> = { noop, analyze, write_script: writeScript };
+export const handlers: Partial<Record<JobType, Handler>> = { noop, analyze, write_script: writeScript, ingest_clips: ingestClips, align };

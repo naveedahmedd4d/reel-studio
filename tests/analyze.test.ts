@@ -22,6 +22,17 @@ describe("chunksFromSilenceLog", () => {
   it("treats a clip with no silence as one chunk", () => expect(chunksFromSilenceLog("", 3)).toEqual([[0, 3]]));
 });
 
+describe("chunksFromSilenceLog fine silences", () => {
+  it("finds a short quiet start so the first word is not placed early", () => {
+    const l = "silence_start: 0\nsilence_end: 0.2\nsilence_start: 1.5\nsilence_end: 2.0\n";
+    expect(chunksFromSilenceLog(l, 4)).toEqual([[0.2, 1.5], [2, 4]]);
+  });
+  it("merges pauses shorter than a quarter second into one phrase", () => {
+    const l = "silence_start: 1.0\nsilence_end: 1.1\nsilence_start: 2.0\nsilence_end: 2.5\n";
+    expect(chunksFromSilenceLog(l, 4)).toEqual([[0, 2], [2.5, 4]]);
+  });
+});
+
 describe("chunksToBeats", () => {
   it("makes ordered speech beats with word budgets from the speaking rate", () => {
     const b = chunksToBeats([[0.5, 2.5], [3, 4]], { durationSec: 5, language: "ur", wordsPerSec: 2.5 });

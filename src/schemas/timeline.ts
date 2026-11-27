@@ -3,6 +3,10 @@ import { audioSource, lineLanguage, seconds } from "./common";
 
 export const MAX_SPEED = 1.3;
 
+/**
+ * `clip` pieces play `clipSlot` from srcStart to srcEnd at `speed`, starting at `at` on the output timeline.
+ * `silent` pieces hold one frame of `clipSlot` with no sound: srcEnd - srcStart is how long they last.
+ */
 export const piece = z
   .object({
     id: z.string().min(1),
@@ -20,6 +24,18 @@ export const caption = z
   .object({ start: seconds, end: seconds, text: z.string().min(1), language: lineLanguage.optional() })
   .refine((c) => c.end > c.start, "caption end must be after start");
 
+/** Per-slot alignment result, kept with the timeline so the UI can show what needs a nudge. */
+export const alignReportEntry = z.object({
+  slot: z.string(),
+  beatId: z.string().optional(),
+  slotStart: seconds.optional(),
+  placedSpeechStart: seconds.optional(),
+  offsetMs: z.number().optional(),
+  speed: z.number().optional(),
+  overrunSec: z.number().optional(),
+  warnings: z.array(z.string()),
+});
+
 export const timelineSchema = z.object({
   schema: z.literal(1),
   lang: lineLanguage,
@@ -27,6 +43,7 @@ export const timelineSchema = z.object({
   audioSource,
   pieces: z.array(piece),
   captions: z.array(caption),
+  report: z.array(alignReportEntry).optional(),
 });
 
 export type Timeline = z.infer<typeof timelineSchema>;
