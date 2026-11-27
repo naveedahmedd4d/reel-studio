@@ -18,7 +18,7 @@ const payloads: Record<JobType, z.ZodType> = {
   sync_source: z.object({ sourceId: z.number().int() }),
   download_video: z.object({ url: z.string().url(), reelSlug: reelPayload.shape.reelSlug.optional() }),
   analyze: reelPayload,
-  write_script: reelPayload,
+  write_script: reelPayload.extend({ characters: z.array(z.string().min(1)).min(1).optional() }),
   ingest_clips: reelPayload,
   align: reelPayload,
   build: reelPayload.extend({ lang: z.enum(["ur", "en", "both"]).default("both") }),

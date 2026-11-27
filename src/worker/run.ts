@@ -9,11 +9,10 @@ export async function runOnce(db: Db, workerId: string): Promise<string | null> 
   const handler = handlers[job.type];
   try {
     if (!handler) throw new Error(`no handler for job type '${job.type}' yet`);
-    await handler({
-      job,
-      log: (line) => appendLog(db, job.id, line),
-      progress: (f) => setProgress(db, job.id, f),
-    });
+    await handler(
+      { job, log: (line) => appendLog(db, job.id, line), progress: (f) => setProgress(db, job.id, f) },
+      db,
+    );
     await complete(db, job.id);
     return "done";
   } catch (e) {

@@ -10,7 +10,8 @@
     "backfill": "tsx scripts/backfill.ts",
     "worker": "tsx src/worker/index.ts",
     "worker:smoke": "tsx scripts/worker-smoke.ts",
-    "llm:smoke": "tsx scripts/llm-smoke.ts"
+    "llm:smoke": "tsx scripts/llm-smoke.ts",
+    "pipeline:smoke": "tsx scripts/pipeline-smoke.ts"
   },
   "dependencies": {
     "dotenv": "^18.0.10",

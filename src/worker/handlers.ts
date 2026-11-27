@@ -1,12 +1,14 @@
 import { QuotaError, type JobType } from "../jobs/logic";
-import type { ClaimedJob } from "../jobs/queue";
+import type { ClaimedJob, Db } from "../jobs/queue";
+import { analyze } from "../analyze/run";
+import { writeScript } from "../script/run";
 
 export interface JobContext {
   job: ClaimedJob;
   log: (line: string) => Promise<void>;
   progress: (fraction: number) => Promise<void>;
 }
-export type Handler = (ctx: JobContext) => Promise<void>;
+export type Handler = (ctx: JobContext, db: Db) => Promise<void>;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -24,4 +26,4 @@ const noop: Handler = async ({ job, log, progress }) => {
 };
 
 /** Handlers are added as each pipeline step lands. Allowlisted types without one fail clearly. */
-export const handlers: Partial<Record<JobType, Handler>> = { noop };
+export const handlers: Partial<Record<JobType, Handler>> = { noop, analyze, write_script: writeScript };
