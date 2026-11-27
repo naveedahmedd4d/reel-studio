@@ -7,13 +7,14 @@ const LABEL: Record<string, string> = {
 };
 const NAME: Record<string, string> = {
   analyze: "Analyze", write_script: "Write script", ingest_clips: "Check clips", align: "Align", build: "Build final", preview: "Preview",
+  fetch_link: "Read link", sync_source: "Sync channel", download_video: "Download video",
 };
 
-export function JobsPanel({ data }: { data: JobsData | null }) {
+export function JobsPanel({ data, title = "Activity" }: { data: JobsData | null; title?: string }) {
   const jobs = data?.jobs ?? [];
   return (
     <section aria-labelledby="jobs-h">
-      <h2 id="jobs-h" className="section">Activity</h2>
+      <h2 id="jobs-h" className="section">{title}</h2>
       {data && !data.worker.online && (
         <p className="notice" role="alert">
           The worker is offline, so jobs will wait. Start it in a terminal: <code>npm run worker</code>

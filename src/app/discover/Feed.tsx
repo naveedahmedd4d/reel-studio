@@ -1,0 +1,69 @@
+"use client";
+
+import { useState } from "react";
+import { postJson } from "../../lib/client";
+
+export interface Candidate {
+  id: number; platform: string; url: string; title: string | null; views: number | null; likes: number | null;
+  durationSec: number | null; postedAt: string | null; thumbnailUrl: string | null; status: string; sourceHandle: string | null; perDay: number | null;
+}
+
+const compact = (n: number | null) => (n == null ? "–" : new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n));
+const age = (iso: string | null) => {
+  if (!iso) return "date unknown";
+  const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  return d <= 0 ? "today" : d === 1 ? "yesterday" : d < 60 ? `${d} days ago` : `${Math.round(d / 30)} months ago`;
+};
+const secs = (s: number | null) => (s == null ? "" : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`);
+
+export function Feed({ items, sort, onSort, platform, onPlatform, onChanged }: {
+  items: Candidate[]; sort: string; onSort: (s: string) => void; platform: string; onPlatform: (p: string) => void; onChanged: () => void;
+}) {
+  const [error, setError] = useState("");
+  const act = async (id: number, what: "use" | "dismiss") => {
+    setError("");
+    try { await postJson(`/api/discover/${id}/${what}`, {}); onChanged(); } catch (e) { setError(e instanceof Error ? e.message : "failed"); }
+  };
+  return (
+    <section aria-labelledby="feed-h">
+      <h2 id="feed-h" className="section">Feed</h2>
+      <div className="toolbar">
+        <div role="group" aria-label="Sort" className="seg">
+          {[["trending", "Trending"], ["newest", "Newest"], ["views", "Most viewed"]].map(([k, l]) => (
+            <button key={k} type="button" aria-pressed={sort === k} className={sort === k ? "seg-on" : ""} onClick={() => onSort(k!)}>{l}</button>
+          ))}
+        </div>
+        <div role="group" aria-label="Platform" className="seg">
+          {[["", "All"], ["youtube", "YouTube"], ["instagram", "Instagram"], ["tiktok", "TikTok"]].map(([k, l]) => (
+            <button key={k} type="button" aria-pressed={platform === k} className={platform === k ? "seg-on" : ""} onClick={() => onPlatform(k!)}>{l}</button>
+          ))}
+        </div>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {items.length === 0 ? (
+        <p className="empty">Nothing here yet. Paste a video link above, or follow a channel and sync it.</p>
+      ) : (
+        <ul className="cards">
+          {items.map((c) => (
+            <li key={c.id} className="card">
+              <div className="thumb">
+                {c.thumbnailUrl ? <img src={c.thumbnailUrl} alt="" loading="lazy" referrerPolicy="no-referrer" /> : <span className="thumb-none">no preview</span>}
+                {c.durationSec != null && <span className="thumb-dur">{secs(c.durationSec)}</span>}
+                <span className="thumb-plat">{c.platform}</span>
+              </div>
+              <div className="card-body">
+                <a className="card-title" href={c.url} target="_blank" rel="noreferrer noopener">{c.title ?? c.url}</a>
+                <p className="card-meta">{compact(c.views)} views{c.postedAt ? ` · ${compact(c.perDay)}/day` : ""} · {age(c.postedAt)}{c.sourceHandle ? ` · ${c.sourceHandle}` : ""}</p>
+                <div className="btn-row">
+                  {c.status === "selected" ? <span className="chip chip-built">In your reels</span>
+                    : <button className="btn btn-primary btn-sm" onClick={() => act(c.id, "use")}>Use as template</button>}
+                  <button className="btn btn-sm" onClick={() => act(c.id, "dismiss")} aria-label={`Hide ${c.title ?? "this video"}`}>Hide</button>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

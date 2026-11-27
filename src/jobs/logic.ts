@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /** The only job types the worker will ever run. API routes cannot enqueue anything else. */
 export const JOB_TYPES = [
-  "noop", "sync_source", "download_video", "analyze", "write_script", "ingest_clips", "align", "build", "preview",
+  "noop", "fetch_link", "sync_source", "download_video", "analyze", "write_script", "ingest_clips", "align", "build", "preview",
 ] as const;
 export type JobType = (typeof JOB_TYPES)[number];
 
@@ -16,7 +16,8 @@ const payloads: Record<JobType, z.ZodType> = {
     quotaRetryInSec: z.number().int().min(1).optional(),
   }),
   sync_source: z.object({ sourceId: z.number().int() }),
-  download_video: z.object({ url: z.string().url(), reelSlug: reelPayload.shape.reelSlug.optional() }),
+  fetch_link: z.object({ url: z.string().url().max(500) }),
+  download_video: z.object({ candidateId: z.number().int() }),
   analyze: reelPayload,
   write_script: reelPayload.extend({ characters: z.array(z.string().min(1)).min(1).optional() }),
   ingest_clips: reelPayload.extend({ folder: z.string().min(1).optional() }),
