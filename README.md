@@ -87,3 +87,9 @@ their platform's terms, and remaking them can draw copyright claims: keep the or
 
 `align` now keeps each clip playing after its last word until the next clip starts (or the original ends), so the picture only freezes when a clip runs out of footage.
 The align log shows how long the picture is frozen. Smoke tests refuse to run while a worker is online (they would fight over jobs): stop the worker first.
+
+## The reel page flow
+
+The reel page is a guided flow, one step at a time: **1 Analyze** (runs by itself after you add the video, then shows length, language, the speaking moments and what was said),
+**2 Script** (pick characters with their pictures, create the script, read it, then press Approve), **3 Clips** (prompt cards, then upload), **4 Render** (align, preview, build).
+Finished steps fold up to a one-line summary (press View to reopen). Writing the script again needs approving again. Imported reels that already have a script skip step 1.

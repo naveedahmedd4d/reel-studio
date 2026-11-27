@@ -3,7 +3,7 @@ import path from "node:path";
 import { desc, eq, sql } from "drizzle-orm";
 import { getDb } from "../db/client";
 import * as t from "../db/schema";
-import { scriptSchema, type Script } from "../schemas";
+import { beatsSchema, scriptSchema, type Beats, type Script } from "../schemas";
 
 export interface ReelRow {
   slug: string;
@@ -41,15 +41,18 @@ export async function getReelDetail(slug: string) {
   const clips = await db.select().from(t.clips).where(eq(t.clips.reelId, reel.id)).orderBy(t.clips.id);
   const timelines = await db.select({ lang: t.timelines.lang, version: t.timelines.version, json: t.timelines.json })
     .from(t.timelines).where(eq(t.timelines.reelId, reel.id));
-  const [beatRow] = await db.select({ id: t.beats.id }).from(t.beats).where(eq(t.beats.reelId, reel.id)).limit(1);
+  const [beatRow] = await db.select({ json: t.beats.json }).from(t.beats).where(eq(t.beats.reelId, reel.id)).orderBy(desc(t.beats.version)).limit(1);
+  const parsedBeats = beatRow ? beatsSchema.safeParse(beatRow.json) : null;
+  let transcript: string | null = null;
+  try { transcript = readFileSync(path.join(process.env.DATA_DIR ?? "", "projects", slug, "transcript.txt"), "utf8").slice(0, 3000); } catch { /* not analyzed with whisper */ }
   const fileRows = await db.select().from(t.files).where(eq(t.files.reelId, reel.id)).orderBy(desc(t.files.id));
   const seen = new Set<string>();
   const renders = fileRows
-    .filter((f) => ["final", "preview"].includes(f.kind) && f.key.includes("/renders/"))
+    .filter((f) => ["final", "preview"].includes(f.kind))
     .filter((f) => { const k = `${f.kind}-${f.lang}`; return seen.has(k) ? false : (seen.add(k), true); })
     .map((f) => ({ key: f.key, kind: f.kind, lang: f.lang }));
   const parsed = script ? scriptSchema.safeParse(script.json) : null;
-  return { reel, script: parsed?.success ? (parsed.data as Script) : null, clips, timelines, renders, hasBeats: !!beatRow };
+  return { reel, script: parsed?.success ? (parsed.data as Script) : null, clips, timelines, renders, hasBeats: !!beatRow, beats: (parsedBeats?.success ? parsedBeats.data : null) as Beats | null, transcript };
 }
 
 /** Character names from characters.json in DATA_DIR (the writer may only use these). */

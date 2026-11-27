@@ -52,7 +52,7 @@ function CopyButton({ text, label, className = "btn btn-sm", selectId }: { text:
 export function ClipCards({ cards, settings, allText }: Props) {
   return (
     <section aria-labelledby="prompts-h">
-      <h2 id="prompts-h" className="section">Make the clips</h2>
+      <h3 id="prompts-h" className="sub">1. Make each clip on the site</h3>
       <div className="recipe">
         <div>
           <h3>Set these on the site</h3>
