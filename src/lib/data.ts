@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { desc, eq, sql } from "drizzle-orm";
 import { getDb } from "../db/client";
 import * as t from "../db/schema";
@@ -39,6 +41,22 @@ export async function getReelDetail(slug: string) {
   const clips = await db.select().from(t.clips).where(eq(t.clips.reelId, reel.id)).orderBy(t.clips.id);
   const timelines = await db.select({ lang: t.timelines.lang, version: t.timelines.version, json: t.timelines.json })
     .from(t.timelines).where(eq(t.timelines.reelId, reel.id));
+  const [beatRow] = await db.select({ id: t.beats.id }).from(t.beats).where(eq(t.beats.reelId, reel.id)).limit(1);
+  const fileRows = await db.select().from(t.files).where(eq(t.files.reelId, reel.id)).orderBy(desc(t.files.id));
+  const seen = new Set<string>();
+  const renders = fileRows
+    .filter((f) => ["final", "preview"].includes(f.kind) && f.key.includes("/renders/"))
+    .filter((f) => { const k = `${f.kind}-${f.lang}`; return seen.has(k) ? false : (seen.add(k), true); })
+    .map((f) => ({ key: f.key, kind: f.kind, lang: f.lang }));
   const parsed = script ? scriptSchema.safeParse(script.json) : null;
-  return { reel, script: parsed?.success ? (parsed.data as Script) : null, clips, timelines };
+  return { reel, script: parsed?.success ? (parsed.data as Script) : null, clips, timelines, renders, hasBeats: !!beatRow };
+}
+
+/** Character names from characters.json in DATA_DIR (the writer may only use these). */
+export function listCharacterNames(): string[] {
+  try {
+    return Object.keys(JSON.parse(readFileSync(path.join(process.env.DATA_DIR ?? "", "characters.json"), "utf8")));
+  } catch {
+    return [];
+  }
 }

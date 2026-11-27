@@ -6,12 +6,10 @@ import { getReelBySlug, latestJson, nextVersion } from "../db/queries";
 import * as t from "../db/schema";
 import type { Db } from "../jobs/queue";
 import { llm } from "../llm";
-import { beatsSchema, scriptSchema, type Script } from "../schemas";
+import { beatsSchema, scriptSchema } from "../schemas";
 import type { JobContext } from "../worker/handlers";
 import { buildScriptPrompt } from "./prompt";
-import { flagSimilarLines } from "./similarity";
-
-const lineText = (l: Script["lines"][number]) => l.text.roman ?? l.text.en ?? l.text.ur ?? "";
+import { flagSimilarScript } from "./similarity";
 
 /** write_script: blueprint -> original dialogue -> validated script, with a copy check against the original transcript. */
 export async function writeScript({ job, log, progress }: JobContext, db: Db): Promise<void> {
@@ -33,14 +31,14 @@ export async function writeScript({ job, log, progress }: JobContext, db: Db): P
   const transcript = path.join(dataDir(), "projects", reelSlug, "transcript.txt");
   if (existsSync(transcript)) {
     const original = readFileSync(transcript, "utf8");
-    let flagged = flagSimilarLines(script.lines.map((l) => ({ id: l.id, text: lineText(l) })), original);
+    let flagged = flagSimilarScript(script.lines, original);
     if (flagged.length) {
       await log(`rewriting ${flagged.map((f) => f.id).join(", ")}: too close to the original`);
       script = await llm({
         task: "write_script", images, schema: scriptSchema,
         prompt: `${prompt}\n\nYour earlier draft copied the original too closely in lines ${flagged.map((f) => f.id).join(", ")}. Rewrite the whole script with completely different wording for those lines.`,
       });
-      flagged = flagSimilarLines(script.lines.map((l) => ({ id: l.id, text: lineText(l) })), original);
+      flagged = flagSimilarScript(script.lines, original);
       if (flagged.length) await log(`warning: still similar after rewrite: ${flagged.map((f) => `${f.id} ${(f.overlap * 100).toFixed(0)}%`).join(", ")}`);
     }
   } else {

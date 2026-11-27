@@ -3,9 +3,9 @@ import { listReels } from "../lib/data";
 
 export const dynamic = "force-dynamic";
 
-const STEPS = ["new", "analyzing", "scripted", "waiting_clips", "aligning", "built"] as const;
+const STEPS = ["new", "analyzing", "analyzed", "scripted", "waiting_clips", "aligning", "built"] as const;
 const LABEL: Record<string, string> = {
-  new: "New", analyzing: "Analyzing", scripted: "Scripted", waiting_clips: "Waiting for clips",
+  new: "New", analyzing: "Analyzing", analyzed: "Analyzed", scripted: "Scripted", waiting_clips: "Waiting for clips",
   aligning: "Aligning", built: "Built", failed: "Failed",
 };
 
@@ -16,7 +16,7 @@ export default async function ReelsPage() {
       <h1 className="title">Reels</h1>
       <p className="lede">Every reel moves left to right: analyze, script, clips, align, build.</p>
       {reels.length === 0 ? (
-        <p className="empty">No reels yet. Run <code>npm run backfill</code> to import your existing projects.</p>
+        <p className="empty">No reels yet. <Link href="/new">Create one</Link>, or run <code>npm run backfill</code> to import your existing projects.</p>
       ) : (
         <ul className="reels">
           {reels.map((r, i) => {

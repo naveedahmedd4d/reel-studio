@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { beatsSchema } from "../src/schemas";
 import { chunksFromSilenceLog, chunksToBeats } from "../src/analyze/beats";
 import { buildScriptPrompt } from "../src/script/prompt";
-import { flagSimilarLines, ngramOverlap } from "../src/script/similarity";
+import { flagSimilarLines, flagSimilarScript, ngramOverlap } from "../src/script/similarity";
 
 const log = `
 [silencedetect @ 0x1] silence_start: 0.7
@@ -62,6 +62,21 @@ describe("similarity", () => {
     expect(flagged.map((f) => f.id)).toEqual(["L1"]);
   });
   it("returns 0 for text shorter than the n-gram size", () => expect(ngramOverlap("hi there", original, 3)).toBe(0));
+});
+
+describe("flagSimilarScript", () => {
+  const original = "ساڑھے سات بج گئے آمنہ لیپ ٹاپ بند کرو";
+  it("catches a copied line in Urdu script even when the roman text differs", () => {
+    const lines = [
+      { id: "L1", text: { ur: "ساڑھے سات بج گئے آمنہ لیپ ٹاپ", roman: "completely different words here" } },
+      { id: "L2", text: { ur: "بالکل نئی بات ہے یہ", roman: "bilkul nayi baat" } },
+    ];
+    expect(flagSimilarScript(lines, original).map((f) => f.id)).toEqual(["L1"]);
+  });
+  it("reports the highest overlap across the variants", () => {
+    const [f] = flagSimilarScript([{ id: "L1", text: { ur: original, roman: "x y z" } }], original);
+    expect(f!.overlap).toBe(1);
+  });
 });
 
 describe("buildScriptPrompt", () => {

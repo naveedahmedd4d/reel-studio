@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getReelDetail } from "../../../lib/data";
+import { getReelDetail, listCharacterNames } from "../../../lib/data";
+import { Console } from "./Console";
 
 export const dynamic = "force-dynamic";
 
@@ -8,13 +9,25 @@ export default async function ReelPage({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const d = await getReelDetail(slug);
   if (!d) notFound();
-  const { reel, script, clips, timelines } = d;
+  const { reel, script, clips, timelines, renders, hasBeats } = d;
   const clipBySlot = new Map(clips.map((c) => [c.slot, c]));
   return (
     <>
       <p className="crumb"><Link href="/">Reels</Link> / {reel.slug}</p>
       <h1 className="title">{reel.title ?? reel.slug}</h1>
       <p className="lede">{reel.state.replace("_", " ")} · {reel.language} · audio: {reel.audioSource}</p>
+
+      <Console
+        slug={reel.slug}
+        state={reel.state}
+        hasOriginal={!!reel.originalKey}
+        hasBeats={hasBeats}
+        hasScript={!!script}
+        hasTimeline={timelines.length > 0}
+        characters={listCharacterNames()}
+        clips={(script?.clips ?? []).map((c) => ({ slot: c.slot, status: clipBySlot.get(c.slot)?.status ?? "missing", warnings: (clipBySlot.get(c.slot)?.warnings as string[] | undefined) ?? [] }))}
+        renders={renders}
+      />
 
       <section aria-labelledby="script-h">
         <h2 id="script-h" className="section">Script</h2>

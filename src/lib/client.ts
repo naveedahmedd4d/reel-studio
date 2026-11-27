@@ -1,0 +1,24 @@
+/** Browser-side helpers for the API routes. */
+export async function postJson<T>(url: string, body: unknown): Promise<T> {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((data as { error?: string }).error ?? `request failed (${res.status})`);
+  return data as T;
+}
+
+/** Upload a file with progress (fetch cannot report upload progress, XHR can). The file is streamed, not read into memory. */
+export function uploadFile(url: string, file: File, onProgress: (fraction: number) => void): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) return resolve();
+      let msg = `upload failed (${xhr.status})`;
+      try { msg = JSON.parse(xhr.responseText).error ?? msg; } catch { /* keep default */ }
+      reject(new Error(msg));
+    };
+    xhr.onerror = () => reject(new Error("upload failed: is the app still running?"));
+    xhr.send(file);
+  });
+}

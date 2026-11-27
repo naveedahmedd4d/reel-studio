@@ -20,3 +20,13 @@ export function flagSimilarLines(lines: { id: string; text: string }[], original
     .map((l) => ({ id: l.id, overlap: ngramOverlap(l.text, original, n) }))
     .filter((l) => l.overlap > threshold);
 }
+
+/** Check every written form of each line (Urdu script, Roman Urdu, English) and keep the worst overlap. */
+export function flagSimilarScript(
+  lines: { id: string; text: { ur?: string; roman?: string; en?: string } }[],
+  original: string, threshold = 0.25, n = 3,
+): FlaggedLine[] {
+  return lines
+    .map((l) => ({ id: l.id, overlap: Math.max(0, ...Object.values(l.text).map((t) => ngramOverlap(t ?? "", original, n))) }))
+    .filter((l) => l.overlap > threshold);
+}

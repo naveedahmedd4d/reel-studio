@@ -35,6 +35,7 @@ Language per line is read from the writing script (Arabic = Urdu, Latin = Englis
 
 | Command | What it does |
 |---|---|
+| `npm run reel:delete -- <slug> --yes` | Remove a reel's database rows and its `projects/<slug>` folder |
 | `npm run dev` | Start the UI at http://127.0.0.1:3000 (reel list, reel detail, worker status) |
 | `npm test` | Unit tests (schemas, job logic, llm, analyze, script prompt) |
 | `npm run db:migrate` | Apply migrations to Neon |
@@ -50,13 +51,14 @@ Language per line is read from the writing script (Arabic = Urdu, Latin = Englis
 
 Done: step 0 gate, step 1 schemas/tables/backfill, step 2 job queue and worker, step 3 `llm()` with Claude CLI,
 `analyze` (silence-based beats and contact sheet), `write_script` (blueprint-only prompt, copy check),
-and a first UI (reel list and reel detail, read-only).
+and the UI: new reel (upload the original), and a reel page with a button per step (analyze, write script,
+upload clips, align, preview, build), a live activity list and a video player.
 `analyze` now uses Whisper for speech timings and language.
 `ingest_clips` (matches G1/scene01/3.mp4 names, checks shape, audio and speech, queues align) and `align`
 (clip speech start lands on the original's beat, speed up to 1.3x, silent holds fill gaps, captions at spoken times).
 `build` and `preview` render a timeline to 9:16 video with gold captions, frame-exact pieces, loudness levelling
 and fades, into `projects/<slug>/renders/` (never over your old finals). Preview is 540x960 and fast.
-Not yet: background music, TTS-audio reels (`build` refuses them; use reelgen.py), UI actions (upload, run jobs), discovery, browser extension.
+Not yet: background music, TTS-audio reels (`build` refuses them; use reelgen.py), discovery, browser extension.
 Known limits: without Whisper, `analyze` falls back to silence detection, which finds few beats under continuous music. Whisper `small` makes spelling mistakes in Urdu, so the transcript should be reviewed (editing UI not built yet).
 
 `align` limits: it matches each clip's first word to its beat and uses speed for length. Pauses inside a clip are not re-timed,
@@ -64,3 +66,11 @@ and a clip with speech longer than 1.3x its slot overruns (reported as a warning
 
 `build` limits: clip-voice reels only, no background music, captions are the script's roman or English text.
 Measured on three clips: finished video speech starts within 20 ms of the beats, length exact; a 17 s reel renders in about 23 s (final) or 9 s (preview) on this Mac.
+
+## Running it
+
+Two terminals: `npm run dev` (UI) and `npm run worker` (does the work). The header shows "Worker online" when the worker is running.
+The app has no login, so it only answers requests from its own pages on this machine (local Host, same-origin only, no cross-site requests).
+Uploads are streamed to disk (original up to 2 GB, clips up to 500 MB each). Only whitelisted media is served, with byte ranges so the player can seek.
+Tested end to end: new reel, analyze, write script (browser buttons), clips upload, automatic align, preview playing in the browser.
+Not yet: uploading the original and clips was tested with curl, because the browser tool cannot pick files; the page's file picker and drag and drop are untested.

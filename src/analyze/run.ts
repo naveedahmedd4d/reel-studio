@@ -99,5 +99,6 @@ export async function analyze({ job, log, progress }: JobContext, db: Db): Promi
   const key = `projects/${reelSlug}/analysis/contact.jpg`;
   await db.insert(t.files).values({ reelId: reel.id, kind: "frames", key, bytes: statSync(sheet).size })
     .onConflictDoUpdate({ target: t.files.key, set: { bytes: statSync(sheet).size, reelId: reel.id } });
+  await db.update(t.reels).set({ state: "analyzed", updatedAt: sql`now()` }).where(eq(t.reels.id, reel.id));
   await log(`beats v${version} saved, contact sheet written`);
 }

@@ -16,6 +16,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <span className="brand-mark" aria-hidden="true" />
             Reel Studio
           </Link>
+          <nav className="nav" aria-label="Main"><Link href="/">Reels</Link><Link href="/new" className="nav-new">+ New reel</Link></nav>
           <p className={`worker ${worker.online ? "worker-on" : "worker-off"}`} role="status">
             <span className="dot" aria-hidden="true" />
             Worker {worker.online ? "online" : "offline"}

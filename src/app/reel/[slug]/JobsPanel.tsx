@@ -1,0 +1,51 @@
+"use client";
+
+import type { JobsData } from "./use-jobs";
+
+const LABEL: Record<string, string> = {
+  queued: "Queued", running: "Running", done: "Done", failed: "Failed", waiting_for_quota: "Waiting for Claude limit", cancelled: "Cancelled",
+};
+const NAME: Record<string, string> = {
+  analyze: "Analyze", write_script: "Write script", ingest_clips: "Check clips", align: "Align", build: "Build final", preview: "Preview",
+};
+
+export function JobsPanel({ data }: { data: JobsData | null }) {
+  const jobs = data?.jobs ?? [];
+  return (
+    <section aria-labelledby="jobs-h">
+      <h2 id="jobs-h" className="section">Activity</h2>
+      {data && !data.worker.online && (
+        <p className="notice" role="alert">
+          The worker is offline, so jobs will wait. Start it in a terminal: <code>npm run worker</code>
+        </p>
+      )}
+      {jobs.length === 0 ? (
+        <p className="empty">Nothing has run yet.</p>
+      ) : (
+        <ul className="jobs">
+          {jobs.map((j) => (
+            <li key={j.id} className="job">
+              <div className="job-head">
+                <strong>{NAME[j.type] ?? j.type}</strong>
+                <span className={`chip chip-job-${j.status}`}>{LABEL[j.status] ?? j.status}</span>
+                {j.status === "running" && j.progress != null && (
+                  <div className="progress progress-sm" role="progressbar" aria-valuenow={Math.round(j.progress * 100)} aria-valuemin={0} aria-valuemax={100}>
+                    <span style={{ transform: `scaleX(${j.progress})` }} />
+                  </div>
+                )}
+              </div>
+              {j.error && j.status !== "done" && <p className="error">{j.error}</p>}
+              {j.status === "waiting_for_quota" && j.retryAt && <p className="job-note">Retrying at {new Date(j.retryAt).toLocaleTimeString()}</p>}
+              {j.logTail && (
+                <details>
+                  <summary>Log</summary>
+                  <pre className="log">{j.logTail}</pre>
+                </details>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

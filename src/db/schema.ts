@@ -5,7 +5,7 @@ import {
 
 const now = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 
-export const REEL_STATES = ["new", "analyzing", "scripted", "waiting_clips", "aligning", "built", "failed"] as const;
+export const REEL_STATES = ["new", "analyzing", "analyzed", "scripted", "waiting_clips", "aligning", "built", "failed"] as const;
 export const JOB_STATUSES = ["queued", "running", "done", "failed", "waiting_for_quota", "cancelled"] as const;
 export const TASK_STATUSES = [
   "queued", "opening", "uploading_refs", "submitting", "generating", "downloading", "done",
@@ -49,7 +49,7 @@ export const reels = pgTable("reels", {
   createdAt: now(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [
-  check("reels_state_chk", sql`${t.state} in ('new','analyzing','scripted','waiting_clips','aligning','built','failed')`),
+  check("reels_state_chk", sql`${t.state} in ('new','analyzing','analyzed','scripted','waiting_clips','aligning','built','failed')`),
   check("reels_audio_chk", sql`${t.audioSource} in ('clip_voice','tts','original')`),
   check("reels_slug_chk", sql`${t.slug} ~ '^[a-z0-9][a-z0-9-]*$'`),
 ]);
