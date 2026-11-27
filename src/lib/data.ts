@@ -60,3 +60,13 @@ export function listCharacterNames(): string[] {
     return [];
   }
 }
+
+/** character name -> picture path (relative to DATA_DIR), from characters.json. */
+export function characterImages(): Record<string, string> {
+  try {
+    const raw = JSON.parse(readFileSync(path.join(process.env.DATA_DIR ?? "", "characters.json"), "utf8")) as Record<string, { image?: string }>;
+    return Object.fromEntries(Object.entries(raw).flatMap(([k, v]) => (v.image ? [[k, v.image]] : [])));
+  } catch {
+    return {};
+  }
+}

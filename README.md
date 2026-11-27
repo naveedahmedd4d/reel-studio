@@ -61,6 +61,8 @@ and fades, into `projects/<slug>/renders/` (never over your old finals). Preview
 `/discover`: paste a video link, follow channels, a ranked feed (trending = views per day), and "Use as template", which downloads the video,
 creates the reel and starts analyzing. Works without any key through yt-dlp. Optional keys switch on better sources:
 `YOUTUBE_API_KEY` (official API), `APIFY_TOKEN` (Instagram and TikTok). Without a key everything falls back to yt-dlp or pasting links.
+`Make the clips` cards (reel page): per clip the prompt to copy (it always names @image1, includes the exact Urdu script plus Roman Urdu or the English line,
+and says 9:16), the reference pictures numbered in upload order with download links, the file name to save as, a one-click Copy, and the site settings checklist.
 Not yet: background music, TTS-audio reels (`build` refuses them; use reelgen.py), discovery, browser extension.
 Known limits: without Whisper, `analyze` falls back to silence detection, which finds few beats under continuous music. Whisper `small` makes spelling mistakes in Urdu, so the transcript should be reviewed (editing UI not built yet).
 

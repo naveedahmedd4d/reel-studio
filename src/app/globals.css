@@ -213,3 +213,25 @@ details summary { cursor: pointer; font-family: var(--mono); font-size: 0.78rem;
 .sources em { font-style: normal; font-family: var(--mono); font-size: 0.72rem; color: var(--ink-soft); text-transform: uppercase; }
 .src-meta { font-family: var(--mono); font-size: 0.72rem; color: var(--ink-soft); }
 @media (prefers-reduced-motion: reduce) { .card, .thumb img, .seg button { animation: none; transition: none; } .card:hover .thumb img { transform: none; } }
+
+/* ---- clip cards ---- */
+.recipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-3); padding: var(--space-3); background: var(--paper-2); border-left: 6px solid var(--signal); margin-bottom: var(--space-3); }
+.recipe h3 { margin: 0 0 0.5rem; font-family: var(--mono); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.checks label { display: flex; gap: 0.5rem; align-items: center; cursor: pointer; }
+.checks input { width: 1.1rem; height: 1.1rem; accent-color: var(--ink); }
+.checks input:checked + span { text-decoration: line-through; color: var(--ink-soft); }
+.how { margin: 0 0 var(--space-1); padding-left: 1.2rem; }
+.cliplist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.clipcard { display: grid; grid-template-columns: 4rem 1fr minmax(8rem, 12rem); gap: var(--space-2); padding: var(--space-3); border: 2px solid var(--ink); background: var(--paper); box-shadow: 5px 5px 0 var(--ink); }
+.clip-slot { font-family: var(--mono); font-weight: 700; font-size: 1.5rem; background: var(--ink); color: var(--paper); height: 3.2rem; display: grid; place-items: center; transform: rotate(-3deg); }
+.clip-main { display: grid; gap: 0.35rem; min-width: 0; }
+.clip-main .line-text { font-size: 1.15rem; }
+.prompt { margin: 0.4rem 0; padding: 0.8rem; background: var(--paper-2); border: 1.5px dashed var(--ink-soft); font-family: var(--mono); font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; max-height: 16rem; overflow: auto; }
+.refs { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); align-content: start; }
+.ref { display: grid; gap: 0.25rem; font-family: var(--mono); font-size: 0.7rem; }
+.ref img { width: 100%; aspect-ratio: 9 / 16; object-fit: cover; border: 2px solid var(--ink); display: block; transition: transform var(--duration-fast) var(--ease-out); }
+.ref a:hover img { transform: rotate(-1.5deg) scale(1.02); }
+.refs-none { color: var(--bad); font-size: 0.8rem; }
+@media (max-width: 44rem) { .clipcard { grid-template-columns: 3rem 1fr; } .refs { grid-column: 1 / -1; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .ref img { transition: none; } .ref a:hover img { transform: none; } }

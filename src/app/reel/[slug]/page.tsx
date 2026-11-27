@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getReelDetail, listCharacterNames } from "../../../lib/data";
+import { characterImages, getReelDetail, listCharacterNames } from "../../../lib/data";
+import { CLIP_SETTINGS, allPromptsText, clipCards } from "../../../script/cards";
+import { ClipCards } from "./ClipCards";
 import { Console } from "./Console";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +18,11 @@ export default async function ReelPage({ params }: { params: Promise<{ slug: str
       <p className="crumb"><Link href="/">Reels</Link> / {reel.slug}</p>
       <h1 className="title">{reel.title ?? reel.slug}</h1>
       <p className="lede">{reel.state.replace("_", " ")} · {reel.language} · audio: {reel.audioSource}</p>
+
+      {script && (() => {
+        const cards = clipCards(script, { characterImages: characterImages(), status: Object.fromEntries(clips.map((c) => [c.slot, c.status])) });
+        return <ClipCards cards={cards} settings={CLIP_SETTINGS} allText={allPromptsText(cards)} />;
+      })()}
 
       <Console
         slug={reel.slug}
