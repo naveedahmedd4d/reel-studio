@@ -1,10 +1,12 @@
 import { hostname } from "node:os";
 import { connect } from "../db/client";
+import { enqueueDueTrending } from "../discover/schedule";
 import { heartbeat, requeueStale } from "../jobs/queue";
 import { runOnce } from "./run";
 
 const VERSION = "0.1.0";
 const POLL_MS = 2000;
+const TRENDING_CHECK_MS = 10 * 60_000;
 const HEARTBEAT_MS = 5000;
 const STALE_AFTER_SEC = 600;
 
@@ -21,7 +23,17 @@ async function main() {
   const beat = setInterval(() => heartbeat(db, workerId, VERSION).catch((e) => console.error("heartbeat failed", e)), HEARTBEAT_MS);
   await heartbeat(db, workerId, VERSION);
 
+  let nextTrendingCheck = 0;
   while (!stopping) {
+    if (Date.now() >= nextTrendingCheck) {
+      nextTrendingCheck = Date.now() + TRENDING_CHECK_MS;
+      try {
+        const queued = await enqueueDueTrending(db);
+        if (queued) console.log(`queued ${queued} trending refresh(es)`);
+      } catch (e) {
+        console.error("trending check failed", e instanceof Error ? e.message : e);
+      }
+    }
     try {
       const status = await runOnce(db, workerId);
       if (status) console.log(`job finished: ${status}`);

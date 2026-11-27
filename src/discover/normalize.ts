@@ -10,6 +10,32 @@ export interface CandidateInput {
   durationSec: number | null;
   postedAt: Date | null;
   thumbnailUrl: string | null;
+  /** Filled by the YouTube API path; other providers leave these out. */
+  channelTitle?: string | null;
+  channelCountry?: string | null;
+  language?: string | null;
+  /** Our best guess that this is Pakistani content (see `classifyPakistani`). */
+  pakistani?: boolean | null;
+}
+
+// Letters used in Urdu but not in Arabic or Persian: so a plain Arabic or Persian title does not count.
+const URDU_LETTERS = /[ٹڈڑںھےۓ]/;
+const PAKISTAN_WORDS = /\b(pakistan|pakistani|pak\b|lahore|karachi|islamabad|peshawar|quetta|multan|faisalabad|punjabi|sindhi|saraiki|pashto|urdu)\b/i;
+
+/**
+ * Best guess that a video is Pakistani, in order of trust:
+ * the channel's own country, the video's language, Urdu letters in the title or channel name, Pakistani place or language words.
+ * A channel that set a different country (India, US...) is not Pakistani unless it writes Urdu.
+ * Roman-Urdu titles from a channel with no country set cannot be told apart, so they come out false.
+ */
+export function classifyPakistani(i: { title?: string | null; channelTitle?: string | null; channelCountry?: string | null; language?: string | null }): boolean {
+  const text = `${i.title ?? ""} ${i.channelTitle ?? ""}`;
+  const country = i.channelCountry?.toUpperCase() ?? null;
+  const lang = i.language?.toLowerCase() ?? "";
+  if (country === "PK") return true;
+  if (URDU_LETTERS.test(text) || lang.startsWith("ur")) return true;
+  if (country) return false;
+  return PAKISTAN_WORDS.test(text);
 }
 
 const num = (v: unknown): number | null => {
@@ -33,9 +59,23 @@ export function detectPlatform(input: string): Platform | null {
 
 export interface SourceRef { platform: Platform; handle: string; url: string }
 
+/**
+ * A "trending" source is a followed region chart rather than a channel, stored as the handle `trending:PK`.
+ * It reuses the `sources` table, so it needs no database change.
+ */
+export const TRENDING_PREFIX = "trending:";
+
+/** `trending:pk` -> "PK"; anything else (including bad region codes) -> null. */
+export function parseTrendingHandle(handle: string): string | null {
+  const m = /^trending:([A-Za-z]{2})$/.exec(handle.trim());
+  return m ? m[1]!.toUpperCase() : null;
+}
+
 /** A channel or profile link (or a bare handle plus a platform) -> the source to follow. */
 export function parseSourceInput(input: string, platform?: Platform): SourceRef | null {
   const text = input.trim();
+  const region = parseTrendingHandle(text);
+  if (region) return { platform: "youtube", handle: `${TRENDING_PREFIX}${region}`, url: "https://www.youtube.com/feed/trending" };
   if (!text.includes("/") && !text.includes(".") || /^@/.test(text)) {
     if (!platform || platform === "other") return null;
     const handle = platform === "instagram" ? text.replace(/^@/, "") : text.startsWith("@") ? text : `@${text}`;
@@ -73,10 +113,14 @@ export function normalizeYtdlp(e: Record<string, unknown>): CandidateInput | nul
   const ud = str(e.upload_date);
   const postedAt = ud && /^\d{8}$/.test(ud) ? new Date(`${ud.slice(0, 4)}-${ud.slice(4, 6)}-${ud.slice(6, 8)}T00:00:00Z`) : date(typeof e.timestamp === "number" ? e.timestamp * 1000 : null);
   const thumbs = Array.isArray(e.thumbnails) ? (e.thumbnails as { url?: string; width?: number }[]).filter((t) => t.url).sort((a, b) => (b.width ?? 0) - (a.width ?? 0)) : [];
+  const title = str(e.title) ?? str(e.description);
+  const channelTitle = str(e.channel) ?? str(e.uploader);
+  const language = str(e.language);
   return {
-    platform, platformVideoId: id, url, title: str(e.title) ?? str(e.description),
+    platform, platformVideoId: id, url, title,
     views: num(e.view_count), likes: num(e.like_count), durationSec: num(e.duration), postedAt,
     thumbnailUrl: str(e.thumbnail) ?? thumbs[0]?.url ?? null,
+    channelTitle, language, pakistani: classifyPakistani({ title, channelTitle, language }),
   };
 }
 
@@ -87,21 +131,37 @@ export function parseIsoDuration(iso: string): number {
 
 interface YtItem {
   id?: string;
-  snippet?: { title?: string; publishedAt?: string; thumbnails?: Record<string, { url?: string }> };
+  snippet?: {
+    title?: string; publishedAt?: string; thumbnails?: Record<string, { url?: string }>;
+    channelId?: string; channelTitle?: string; defaultAudioLanguage?: string; defaultLanguage?: string;
+  };
   statistics?: { viewCount?: string; likeCount?: string };
   contentDetails?: { duration?: string };
 }
 
-/** YouTube Data API `videos.list` response -> candidates. */
-export function normalizeYoutubeApi(res: { items?: YtItem[] }): CandidateInput[] {
+/** The channel ids in a `videos.list` response, once each (to look their countries up). */
+export function channelIdsOf(res: { items?: YtItem[] }): string[] {
+  return [...new Set((res.items ?? []).flatMap((i) => (i.snippet?.channelId ? [i.snippet.channelId] : [])))];
+}
+
+/**
+ * YouTube Data API `videos.list` response -> candidates. `countries` maps channel id -> its two-letter country
+ * (from `channels.list`); without it the guess uses language, script and keywords only.
+ */
+export function normalizeYoutubeApi(res: { items?: YtItem[] }, countries: ReadonlyMap<string, string> = new Map()): CandidateInput[] {
   return (res.items ?? []).flatMap((i) => {
     if (!i.id) return [];
     const t = i.snippet?.thumbnails;
+    const channelTitle = i.snippet?.channelTitle ?? null;
+    const channelCountry = (i.snippet?.channelId && countries.get(i.snippet.channelId)) || null;
+    const language = i.snippet?.defaultAudioLanguage ?? i.snippet?.defaultLanguage ?? null;
+    const title = i.snippet?.title ?? null;
     return [{
       platform: "youtube" as const, platformVideoId: i.id, url: `https://www.youtube.com/watch?v=${i.id}`,
-      title: i.snippet?.title ?? null, views: num(i.statistics?.viewCount), likes: num(i.statistics?.likeCount),
+      title, views: num(i.statistics?.viewCount), likes: num(i.statistics?.likeCount),
       durationSec: i.contentDetails?.duration ? parseIsoDuration(i.contentDetails.duration) : null,
       postedAt: date(i.snippet?.publishedAt), thumbnailUrl: t?.maxres?.url ?? t?.high?.url ?? t?.medium?.url ?? t?.default?.url ?? null,
+      channelTitle, channelCountry, language, pakistani: classifyPakistani({ title, channelTitle, channelCountry, language }),
     }];
   });
 }
@@ -120,6 +180,12 @@ export function normalizeApify(item: Record<string, unknown>, platform: "instagr
     postedAt: date(item.timestamp) ?? date(item.createTimeISO),
     thumbnailUrl: str(item.displayUrl) ?? str(meta.coverUrl) ?? str(item.thumbnailUrl),
   };
+}
+
+/** Views per hour since posting (anything under an hour counts as one hour): "viral right now". */
+export function viralScore(views: number | null, postedAt: Date | null, now = new Date()): number {
+  if (!views || !postedAt) return 0;
+  return Math.round(views / Math.max(1, (now.getTime() - postedAt.getTime()) / 3_600_000));
 }
 
 /** Views per day since posting (anything under a day counts as one day). */

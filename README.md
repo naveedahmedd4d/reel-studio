@@ -88,6 +88,23 @@ their platform's terms, and remaking them can draw copyright claims: keep the or
 `align` now keeps each clip playing after its last word until the next clip starts (or the original ends), so the picture only freezes when a clip runs out of footage.
 The align log shows how long the picture is frozen. Smoke tests refuse to run while a worker is online (they would fight over jobs): stop the worker first.
 
+## Viral feed (country trending)
+
+`/discover` can follow a country's YouTube chart (what YouTube's Trending shows there). Type a two-letter code (default `PK`) next to
+"Follow trending". It is stored as a followed source with the handle `trending:PK`, so it needs no database change, and **Sync** reads
+the chart through the official API (`videos.list`, `chart=mostPopular`, about 1 quota unit per sync, up to 50 videos). It needs `YOUTUBE_API_KEY`.
+While the worker runs, followed trending lists refresh by themselves once they are about 20 hours old (checked every 10 minutes; skipped without a key).
+The feed has a **Viral now** sort (views per hour, so a fresh climber beats an old giant), **Per day**, **Newest** and **Most viewed**,
+and an **All / Country trending** switch. Try the fetch alone, with no database: `npm run trending:smoke -- PK`.
+YouTube's chart for Pakistan includes a lot of global and Indian content, so the feed has an **Any content / Pakistani only** switch.
+"Pakistani" is a guess made when a video is synced, in this order: the channel's own country is PK (looked up with one extra `channels.list` call), the video's language is Urdu,
+Urdu-only letters in the title or channel name, then Pakistani place or language words (only when the channel set no country). A channel that set another country (India, US...) is dropped unless it writes Urdu.
+It judges the channel and language, not the topic, so a Pakistani series posted by a global channel (for example Netflix) is not kept, and Roman-Urdu titles from channels with no country set can be missed.
+It needs the migration `drizzle/0002` (four new columns on `candidates`); videos synced before it get their guess on the next sync.
+
+Keys are read from `.env.local` and then `.env`; an empty value (such as `YOUTUBE_API_KEY=` in `.env.local`) counts as unset, so it no longer hides the real key in `.env`.
+**Restart `npm run worker` after updating**: the worker only reads the key and the daily refresh code when it starts.
+
 ## The reel page flow
 
 The reel page is a guided flow, one step at a time: **1 Analyze** (runs by itself after you add the video, then shows length, language, the speaking moments and what was said),

@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { normalizeApify, normalizeYoutubeApi, normalizeYtdlp, type CandidateInput, type Platform } from "./normalize";
+import { channelIdsOf, normalizeApify, normalizeYoutubeApi, normalizeYtdlp, type CandidateInput, type Platform } from "./normalize";
 
 export const ytdlpBin = (): string => process.env.YTDLP_BIN ?? path.join(process.cwd(), "pipeline", ".venv", "bin", "yt-dlp");
 export const ytdlpAvailable = (): boolean => existsSync(ytdlpBin());
@@ -61,12 +61,44 @@ export async function youtubeApiChannel(handle: string, key: string, limit: numb
   const list = (await getJson(`https://www.googleapis.com/youtube/v3/playlistItems?part=contentDetails&maxResults=${limit}&playlistId=${uploads}&key=${key}`)) as { items?: { contentDetails?: { videoId?: string } }[] };
   const ids = (list.items ?? []).flatMap((i) => (i.contentDetails?.videoId ? [i.contentDetails.videoId] : []));
   if (!ids.length) return [];
-  return normalizeYoutubeApi((await getJson(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${ids.join(",")}&key=${key}`)) as never);
+  return withChannelCountries(key, (await getJson(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&id=${ids.join(",")}&key=${key}`)) as VideosList);
 }
 
-/** Most popular videos (region chart). Not tested against the live API (no key yet). */
+type VideosList = Parameters<typeof normalizeYoutubeApi>[0];
+
+/** Channel id -> two-letter country, for the channels that set one (`channels.list`, about 1 quota unit per 50 channels). */
+export async function youtubeChannelCountries(key: string, ids: string[]): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  for (let i = 0; i < ids.length; i += 50) {
+    const q = new URLSearchParams({ part: "snippet", id: ids.slice(i, i + 50).join(","), maxResults: "50", key });
+    const res = (await getJson(`https://www.googleapis.com/youtube/v3/channels?${q}`)) as { items?: { id?: string; snippet?: { country?: string } }[] };
+    for (const c of res.items ?? []) if (c.id && c.snippet?.country) out.set(c.id, c.snippet.country.toUpperCase());
+  }
+  return out;
+}
+
+/**
+ * Candidates from a `videos.list` reply, with each channel's country filled in. If the country lookup fails
+ * the videos are still returned, guessed from language, script and keywords only.
+ */
+async function withChannelCountries(key: string, res: VideosList): Promise<CandidateInput[]> {
+  const countries = await youtubeChannelCountries(key, channelIdsOf(res)).catch(() => new Map<string, string>());
+  return normalizeYoutubeApi(res, countries);
+}
+
+/** URL for the region chart (`videos.list`, chart=mostPopular). One call costs about 1 quota unit. */
+export function trendingUrl(key: string, region: string, limit: number): string {
+  if (!/^[A-Za-z]{2}$/.test(region)) throw new Error(`'${region}' is not a two-letter region code`);
+  const q = new URLSearchParams({
+    part: "snippet,statistics,contentDetails", chart: "mostPopular", regionCode: region.toUpperCase(),
+    maxResults: String(Math.min(50, Math.max(1, Math.floor(limit)))), key,
+  });
+  return `https://www.googleapis.com/youtube/v3/videos?${q}`;
+}
+
+/** Most popular videos in a region through the official API (what YouTube's own Trending shows). */
 export async function youtubeApiTrending(key: string, region: string, limit: number): Promise<CandidateInput[]> {
-  return normalizeYoutubeApi((await getJson(`https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics,contentDetails&chart=mostPopular&regionCode=${region}&maxResults=${limit}&key=${key}`)) as never);
+  return withChannelCountries(key, (await getJson(trendingUrl(key, region, limit))) as VideosList);
 }
 
 const ACTOR: Record<"instagram" | "tiktok", string> = {

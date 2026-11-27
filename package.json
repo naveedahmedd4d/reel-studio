@@ -17,6 +17,8 @@
     "start": "next start -H 127.0.0.1",
     "align:smoke": "tsx scripts/align-smoke.ts",
     "build:smoke": "tsx scripts/build-smoke.ts",
+    "trending:smoke": "tsx scripts/trending-smoke.ts",
+    "sync:source": "tsx scripts/sync-source.ts",
     "reel:delete": "tsx scripts/delete-reel.ts"
   },
   "dependencies": {

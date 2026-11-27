@@ -33,6 +33,10 @@ export const candidates = pgTable("candidates", {
   durationSec: doublePrecision("duration_sec"),
   postedAt: timestamp("posted_at", { withTimezone: true }),
   thumbnailUrl: text("thumbnail_url"),
+  channelTitle: text("channel_title"),
+  channelCountry: text("channel_country"), // two-letter code the channel set on YouTube, when it set one
+  language: text("language"), // the video's declared audio or default language, e.g. "ur"
+  pakistani: boolean("pakistani"), // our best guess from country, language, script and keywords; null = not worked out yet
   status: text("status").notNull().default("new"), // new | selected | dismissed
   createdAt: now(),
 }, (t) => [unique().on(t.platform, t.platformVideoId)]);

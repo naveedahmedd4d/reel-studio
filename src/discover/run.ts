@@ -7,10 +7,11 @@ import { enqueue, type Db } from "../jobs/queue";
 import { slugify } from "../lib/security";
 import type { JobContext } from "../worker/handlers";
 import type { CandidateInput } from "./normalize";
-import { detectPlatform } from "./normalize";
-import { apifyProfile, capabilities, runYtdlp, youtubeApiChannel, ytdlpList, ytdlpMetadata } from "./providers";
+import { detectPlatform, parseTrendingHandle } from "./normalize";
+import { apifyProfile, capabilities, runYtdlp, youtubeApiChannel, youtubeApiTrending, ytdlpList, ytdlpMetadata } from "./providers";
 
 const LIMIT = 20;
+const TRENDING_LIMIT = 50;
 
 /** Insert new candidates and refresh the numbers of known ones (their status is kept). Returns how many were new. */
 export async function upsertCandidates(db: Db, rows: CandidateInput[], sourceId: number | null): Promise<number> {
@@ -20,7 +21,9 @@ export async function upsertCandidates(db: Db, rows: CandidateInput[], sourceId:
       target: [t.candidates.platform, t.candidates.platformVideoId],
       set: { views: sql`coalesce(excluded.views, ${t.candidates.views})`, likes: sql`coalesce(excluded.likes, ${t.candidates.likes})`,
         title: sql`coalesce(excluded.title, ${t.candidates.title})`, thumbnailUrl: sql`coalesce(excluded.thumbnail_url, ${t.candidates.thumbnailUrl})`,
-        postedAt: sql`coalesce(excluded.posted_at, ${t.candidates.postedAt})`, durationSec: sql`coalesce(excluded.duration_sec, ${t.candidates.durationSec})` },
+        postedAt: sql`coalesce(excluded.posted_at, ${t.candidates.postedAt})`, durationSec: sql`coalesce(excluded.duration_sec, ${t.candidates.durationSec})`,
+        channelTitle: sql`coalesce(excluded.channel_title, ${t.candidates.channelTitle})`, channelCountry: sql`coalesce(excluded.channel_country, ${t.candidates.channelCountry})`,
+        language: sql`coalesce(excluded.language, ${t.candidates.language})`, pakistani: sql`coalesce(excluded.pakistani, ${t.candidates.pakistani})` },
     }).returning({ inserted: sql<boolean>`(xmax = 0)` });
     if (res[0]?.inserted) added++;
   }
@@ -42,11 +45,15 @@ export async function syncSource({ job, log }: JobContext, db: Db): Promise<void
   const [src] = await db.select().from(t.sources).where(eq(t.sources.id, sourceId));
   if (!src) throw new Error("source not found");
   const platform = src.platform as "youtube" | "instagram" | "tiktok";
+  const region = parseTrendingHandle(src.handle);
   const mode = capabilities()[platform];
-  await log(`syncing ${src.handle} (${platform}) using ${mode}`);
+  await log(region ? `syncing what is trending in ${region} using the YouTube API` : `syncing ${src.handle} (${platform}) using ${mode}`);
   let rows: CandidateInput[];
   try {
-    if (mode === "api") rows = await youtubeApiChannel(src.handle, process.env.YOUTUBE_API_KEY!, LIMIT);
+    if (region) {
+      if (platform !== "youtube" || !process.env.YOUTUBE_API_KEY) throw new Error("trending needs YOUTUBE_API_KEY (YouTube's official API). Put it in .env or .env.local");
+      rows = await youtubeApiTrending(process.env.YOUTUBE_API_KEY, region, TRENDING_LIMIT);
+    } else if (mode === "api") rows = await youtubeApiChannel(src.handle, process.env.YOUTUBE_API_KEY!, LIMIT);
     else if (mode === "apify" && platform !== "youtube") rows = await apifyProfile(platform, src.handle, process.env.APIFY_TOKEN!, LIMIT);
     else if (mode === "manual") throw new Error("yt-dlp is not installed and no API key is set");
     else rows = await ytdlpList(sourceUrlFor(platform, src.handle), LIMIT);
