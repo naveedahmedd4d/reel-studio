@@ -29,7 +29,7 @@ export function ReelActions({ slug, title, after = "refresh" }: { slug: string; 
   });
   const remove = () => run(async () => {
     await sendJson("DELETE", api);
-    if (after === "home") router.push("/");
+    if (after === "home") router.push("/reels");
     router.refresh();
   });
 

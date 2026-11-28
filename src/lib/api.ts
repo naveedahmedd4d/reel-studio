@@ -3,6 +3,7 @@ import path from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { ZodError } from "zod";
+import { assertApiSession } from "../auth/guard";
 import { HttpError, SLUG_RE, assertLocalRequest } from "./security";
 
 export const dataDir = (): string => {
@@ -11,10 +12,14 @@ export const dataDir = (): string => {
   return d;
 };
 
-/** Wrap a route: local-only check first, then turn errors into clean JSON responses. */
-export async function handle(req: Request, fn: () => Promise<Response>): Promise<Response> {
+/**
+ * Wrap a route: local-only check, then a valid login session (unless the route is `{ public: true }`, like login itself),
+ * then turn errors into clean JSON responses.
+ */
+export async function handle(req: Request, fn: () => Promise<Response>, opts: { public?: boolean } = {}): Promise<Response> {
   try {
     assertLocalRequest(req.headers);
+    if (!opts.public) await assertApiSession(req);
     return await fn();
   } catch (e) {
     if (e instanceof HttpError) return Response.json({ error: e.message }, { status: e.status });

@@ -72,6 +72,15 @@ and a clip with speech longer than 1.3x its slot overruns (reported as a warning
 `build` limits: clip-voice reels only, no background music, captions are the script's roman or English text.
 Measured on three clips: finished video speech starts within 20 ms of the beats, length exact; a 17 s reel renders in about 23 s (final) or 9 s (preview) on this Mac.
 
+## Login, landing and settings
+
+`/` is a public landing page. Everything else needs a login: the pages (`/reels`, `/discover`, `/new`, `/reel/...`, `/settings`) send you to `/login`, and every API route answers 401 without a valid session.
+The first visit to `/login` asks you to **create a password** (8 to 200 characters). It is stored only as a salted scrypt hash in the `app_auth` table (migration `drizzle/0004`), next to the secret that signs session cookies.
+A session is a signed, `HttpOnly`, `SameSite=Strict` cookie that lasts 14 days (and is `Secure` when served over https). Five wrong passwords in 15 minutes lock logins for 5 minutes.
+Changing the password (Settings, Account) logs every other browser out at once. **Forgot it?** Run `npm run auth:password` in the `reel-studio` folder: it asks for a new password (hidden) and replaces the old one.
+Each page checks the session itself, as the Next.js guide advises, because a layout does not run again when you move between pages. `/settings` holds the daily TikTok and Instagram lists (Auto switch, hashtags, videos per hashtag, run hour) and the account section.
+The worker and the `npm run` scripts talk to the database directly and do not need a login.
+
 ## Running it
 
 Two terminals: `npm run dev` (UI) and `npm run worker` (does the work). The header shows "Worker online" when the worker is running.

@@ -1,27 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { workerOnline } from "../lib/data";
+import { AppHeader } from "./AppHeader";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "Reel Studio", description: "Remake trending reels with your own characters" };
+export const metadata: Metadata = { title: "Reel Studio", description: "Find what is viral in Pakistan and remake it with your own characters" };
 export const dynamic = "force-dynamic";
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const worker = await workerOnline().catch(() => ({ online: false, lastSeen: null }));
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <header className="bar">
-          <Link href="/" className="brand" aria-label="Reel Studio home">
-            <span className="brand-mark" aria-hidden="true" />
-            Reel Studio
-          </Link>
-          <nav className="nav" aria-label="Main"><Link href="/discover">Discover</Link><Link href="/">Reels</Link><Link href="/new" className="nav-new">+ New reel</Link></nav>
-          <p className={`worker ${worker.online ? "worker-on" : "worker-off"}`} role="status">
-            <span className="dot" aria-hidden="true" />
-            Worker {worker.online ? "online" : "offline"}
-          </p>
-        </header>
+        <AppHeader />
         <main>{children}</main>
       </body>
     </html>

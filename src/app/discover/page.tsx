@@ -1,8 +1,10 @@
+import { requireSession } from "../../auth/page";
 import { Discover } from "./Discover";
 
 export const metadata = { title: "Discover · Reel Studio" };
 
-export default function DiscoverPage() {
+export default async function DiscoverPage() {
+  await requireSession("/discover");
   return (
     <>
       <h1 className="title">Discover</h1>

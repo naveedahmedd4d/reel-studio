@@ -19,6 +19,7 @@
     "build:smoke": "tsx scripts/build-smoke.ts",
     "trending:smoke": "tsx scripts/trending-smoke.ts",
     "sync:source": "tsx scripts/sync-source.ts",
+    "auth:password": "tsx scripts/auth-password.ts",
     "ig:viral": "tsx scripts/social-viral.ts instagram",
     "tiktok:viral": "tsx scripts/social-viral.ts tiktok",
     "reel:delete": "tsx scripts/delete-reel.ts"

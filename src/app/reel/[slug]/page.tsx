@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { requireSession } from "../../../auth/page";
 import { characterImages, getReelDetail, listCharacterNames } from "../../../lib/data";
 import { CLIP_SETTINGS, allPromptsText, clipCards } from "../../../script/cards";
 import { ReelActions } from "../../ReelActions";
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ReelPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  await requireSession(`/reel/${slug}`);
   const d = await getReelDetail(slug);
   if (!d) notFound();
   const { reel, script, clips, timelines, renders, beats, transcript } = d;
@@ -17,7 +19,7 @@ export default async function ReelPage({ params }: { params: Promise<{ slug: str
   const bySlot = new Map(clips.map((c) => [c.slot, c]));
   return (
     <>
-      <p className="crumb"><Link href="/">Reels</Link> / {reel.slug}</p>
+      <p className="crumb"><Link href="/reels">Reels</Link> / {reel.slug}</p>
       <h1 className="title">{reel.title ?? reel.slug}</h1>
       <p className="lede">{reel.language === "ur" ? "Urdu" : reel.language === "en" ? "English" : "Urdu and English"} · audio: {reel.audioSource}</p>
       <ReelActions slug={reel.slug} title={reel.title ?? reel.slug} after="home" />

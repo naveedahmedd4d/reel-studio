@@ -59,6 +59,15 @@ export const viralSettings = pgTable("viral_settings", {
   check("viral_hour_chk", sql`${t.runHour} between 0 and 23`),
 ]);
 
+/** The one login for this app: a salted password hash and the secret that signs session cookies. At most one row. */
+export const appAuth = pgTable("app_auth", {
+  id: integer("id").primaryKey().default(1),
+  passwordHash: text("password_hash").notNull(),
+  sessionSecret: text("session_secret").notNull(),
+  createdAt: now(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [check("app_auth_single_chk", sql`${t.id} = 1`)]);
+
 export const reels = pgTable("reels", {
   id: serial("id").primaryKey(),
   slug: text("slug").notNull().unique(),
