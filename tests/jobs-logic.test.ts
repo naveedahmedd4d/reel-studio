@@ -17,6 +17,19 @@ describe("parseJob", () => {
   });
 });
 
+describe("music in build payloads", () => {
+  it("accepts a music file from the music folder", () => {
+    expect(parseJob("build", { reelSlug: "a", music: "music/calm.mp3", musicVolume: 0.2 }).payload).toMatchObject({ music: "music/calm.mp3" });
+    expect(() => parseJob("preview", { reelSlug: "a", music: "PERSONAL/music.mp3" })).not.toThrow();
+  });
+  it.each(["../secret.mp3", "/etc/passwd.mp3", "music/../x.mp3", "projects/a/clip.mp4", "music/a.exe"])("rejects %s", (m) => {
+    expect(() => parseJob("build", { reelSlug: "a", music: m })).toThrow();
+  });
+  it("rejects a volume outside the safe range", () => {
+    expect(() => parseJob("build", { reelSlug: "a", music: "music/a.mp3", musicVolume: 3 })).toThrow();
+  });
+});
+
 describe("tailAppend", () => {
   it("appends a line with a newline", () => expect(tailAppend("a\n", "b", 100)).toBe("a\nb\n"));
   it("keeps only the last max characters", () => {

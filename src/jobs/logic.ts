@@ -8,6 +8,11 @@ export type JobType = (typeof JOB_TYPES)[number];
 
 const reelPayload = z.object({ reelSlug: z.string().regex(/^[a-z0-9][a-z0-9-]*$/) });
 
+const musicFields = {
+  music: z.string().regex(/^(music\/[^/\\]+|PERSONAL\/music)\.(mp3|m4a|wav|aac)$/i).optional(),
+  musicVolume: z.number().min(0.02).max(0.6).optional(),
+};
+
 const payloads: Record<JobType, z.ZodType> = {
   noop: z.object({
     message: z.string().optional(),
@@ -23,8 +28,8 @@ const payloads: Record<JobType, z.ZodType> = {
   write_script: reelPayload.extend({ characters: z.array(z.string().min(1)).min(1).optional() }),
   ingest_clips: reelPayload.extend({ folder: z.string().min(1).optional() }),
   align: reelPayload,
-  build: reelPayload.extend({ lang: z.enum(["ur", "en", "both"]).default("both") }),
-  preview: reelPayload.extend({ lang: z.enum(["ur", "en", "both"]).default("both") }),
+  build: reelPayload.extend({ lang: z.enum(["ur", "en", "both"]).default("both"), ...musicFields }),
+  preview: reelPayload.extend({ lang: z.enum(["ur", "en", "both"]).default("both"), ...musicFields }),
 };
 
 export function parseJob(type: string, payload: unknown): { type: JobType; payload: unknown } {

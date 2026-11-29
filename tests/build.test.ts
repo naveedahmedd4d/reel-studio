@@ -56,3 +56,39 @@ describe("buildGraph", () => {
     expect(() => buildGraph(timeline, { G1: "/d/G1.mp4" }, "final")).toThrow(/G2/);
   });
 });
+
+describe("buildGraph with background music", () => {
+  const music = { file: "/d/music.mp3", volume: 0.2 };
+  const g = buildGraph(timeline, inputs, "final", "c.srt", music);
+
+  it("adds the music as the last input and says which one it is", () => {
+    expect(g.inputs.at(-1)).toBe("/d/music.mp3");
+    expect(g.musicIndex).toBe(4);
+  });
+  it("makes the music quieter whenever someone speaks", () => {
+    expect(g.filter).toContain("sidechaincompress");
+    expect(g.filter).toContain("asplit=2");
+  });
+  it("sets the music volume", () => expect(g.filter).toContain("[4:a]aresample=48000"));
+  it("fades the music in and out and cuts it to the video length", () => {
+    expect(g.filter).toContain("afade=t=in");
+    expect(g.filter).toContain("afade=t=out");
+    expect(g.filter).toContain(`atrim=0:${Math.round(g.durationSec * 1000) / 1000}`);
+  });
+  it("mixes speech and music without changing either level, then levels the whole thing", () => {
+    expect(g.filter).toMatch(/amix=inputs=2:duration=first:normalize=0,loudnorm/);
+  });
+  it("still ends with labelled video and audio", () => {
+    expect(g.filter).toMatch(/\[v\]/);
+    expect(g.filter).toMatch(/\[a\]$/);
+  });
+  it("keeps the volume in a sensible range", () => {
+    expect(buildGraph(timeline, inputs, "final", undefined, { file: "/m.mp3", volume: 9 }).filter).toContain("volume=0.6");
+    expect(buildGraph(timeline, inputs, "final", undefined, { file: "/m.mp3", volume: -1 }).filter).toContain("volume=0.02");
+  });
+  it("adds nothing when there is no music", () => {
+    const plain = buildGraph(timeline, inputs, "final");
+    expect(plain.filter).not.toContain("sidechaincompress");
+    expect(plain.musicIndex).toBeUndefined();
+  });
+});

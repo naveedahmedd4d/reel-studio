@@ -140,3 +140,10 @@ Needs `APIFY_TOKEN` in `.env`; check the price in your Apify console. The defaul
 The reel page is a guided flow, one step at a time: **1 Analyze** (runs by itself after you add the video, then shows length, language, the speaking moments and what was said),
 **2 Script** (pick characters with their pictures, create the script, read it, then press Approve), **3 Clips** (prompt cards, then upload), **4 Render** (align, preview, build).
 Finished steps fold up to a one-line summary (press View to reopen). Writing the script again needs approving again. Imported reels that already have a script skip step 1.
+
+## Background music
+
+In the Render step, pick a track and a volume: the video is built with the music looped under the whole thing, faded in and out, and pushed down
+whenever someone speaks (sidechain ducking). Put royalty-free mp3, m4a or wav files in a `music/` folder inside `DATA_DIR` (or keep `PERSONAL/music.mp3`).
+Measured on a real clip: speech level unchanged, quiet gaps went from silence (-61 dB) to music about 20 dB below the speech. Only use music you have the rights to
+(YouTube's Audio Library is one safe source), because copyrighted songs trigger claims.

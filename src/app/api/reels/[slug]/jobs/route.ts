@@ -14,13 +14,18 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /** The only job types the page may start. Everything else stays internal to the worker. */
+const musicFields = {
+  music: z.string().regex(/^(music\/[^/\\]+|PERSONAL\/music)\.(mp3|m4a|wav|aac)$/i).optional(),
+  musicVolume: z.number().min(0.02).max(0.6).optional(),
+};
+
 const body = z.discriminatedUnion("type", [
   z.object({ type: z.literal("analyze") }),
   z.object({ type: z.literal("write_script"), characters: z.array(z.string().min(1)).min(1).optional() }),
   z.object({ type: z.literal("ingest_clips") }),
   z.object({ type: z.literal("align") }),
-  z.object({ type: z.literal("build"), lang: z.enum(["ur", "en", "both"]).default("both") }),
-  z.object({ type: z.literal("preview"), lang: z.enum(["ur", "en", "both"]).default("both") }),
+  z.object({ type: z.literal("build"), lang: z.enum(["ur", "en", "both"]).default("both"), ...musicFields }),
+  z.object({ type: z.literal("preview"), lang: z.enum(["ur", "en", "both"]).default("both"), ...musicFields }),
 ]);
 
 export function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {

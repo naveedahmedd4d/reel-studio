@@ -321,3 +321,10 @@ a.btn { text-decoration: none; display: inline-block; }
   .bar { flex-wrap: wrap; gap: var(--space-1); }
 }
 @media (prefers-reduced-motion: reduce) { .step-row { animation: none; } }
+
+/* ---- background music picker ---- */
+.music { display: grid; gap: 0.4rem; justify-items: start; margin-bottom: var(--space-2); padding: var(--space-2); background: var(--paper-2); border-left: 6px solid var(--signal); max-width: 36rem; }
+.music > label { font-family: var(--mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; }
+.music select { font: inherit; padding: 0.45rem 0.6rem; border: 2px solid var(--ink); background: var(--paper); max-width: 100%; }
+.music-vol { display: flex; gap: 0.6rem; align-items: center; font-family: var(--mono); font-size: 0.75rem; }
+.music-vol input { accent-color: var(--ink); }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSession } from "../../../auth/page";
-import { characterImages, getReelDetail, listCharacterNames } from "../../../lib/data";
+import { characterImages, getReelDetail, listCharacterNames, listMusic } from "../../../lib/data";
 import { CLIP_SETTINGS, allPromptsText, clipCards } from "../../../script/cards";
 import { ReelActions } from "../../ReelActions";
 import { Flow } from "./Flow";
@@ -40,6 +40,7 @@ export default async function ReelPage({ params }: { params: Promise<{ slug: str
           return { lang: t.lang, durationSec: j.durationSec, pieces: j.pieces.length, captions: j.captions.length };
         })}
         renders={renders}
+        music={listMusic()}
       />
     </>
   );

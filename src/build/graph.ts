@@ -39,12 +39,18 @@ export function freezeTime(t: Timeline, piece: Piece): number {
  * Turn a timeline into an ffmpeg filter graph: every piece becomes exactly its length of video and audio,
  * then they are joined, captioned, faded and levelled. `clipFiles` maps slot -> file path.
  */
+export interface MusicOption { file: string; volume?: number }
+const MUSIC_MIN = 0.02;
+const MUSIC_MAX = 0.6;
+const MUSIC_DEFAULT = 0.2;
+
 export function buildGraph(
   t: Timeline,
   clipFiles: Record<string, string>,
   quality: Quality,
   subtitlesFile?: string,
-): { inputs: string[]; filter: string; durationSec: number } {
+  music?: MusicOption,
+): { inputs: string[]; filter: string; durationSec: number; musicIndex?: number } {
   const [w, h] = SIZE[quality];
   const fit = `scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},setsar=1,format=yuv420p`;
   const inputs: string[] = [];
@@ -82,6 +88,19 @@ export function buildGraph(
   parts.push(`${join}concat=n=${t.pieces.length}:v=1:a=1[vc][ac]`);
   const subs = subtitlesFile && t.captions.length ? `subtitles=${subtitlesFile}:force_style='${CAPTION_STYLE}',` : "";
   parts.push(`[vc]${subs}fade=t=in:st=0:d=${FADE_IN},fade=t=out:st=${n(Math.max(0, total - FADE_OUT))}:d=${FADE_OUT}[v]`);
-  parts.push(`[ac]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`);
-  return { inputs, filter: parts.join(";"), durationSec: total };
+  if (!music) {
+    parts.push(`[ac]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`);
+    return { inputs, filter: parts.join(";"), durationSec: total };
+  }
+  // Background music: looped, quiet, faded, and pushed down further (ducked) whenever the speech is there.
+  const musicIndex = inputs.length;
+  inputs.push(music.file);
+  const vol = Math.min(MUSIC_MAX, Math.max(MUSIC_MIN, music.volume ?? MUSIC_DEFAULT));
+  parts.push(
+    `[ac]asplit=2[sp][sc]`,
+    `[${musicIndex}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${n(vol)},afade=t=in:st=0:d=1.5,atrim=0:${n(total)},afade=t=out:st=${n(Math.max(0, total - 2))}:d=2,asetpts=PTS-STARTPTS[mu]`,
+    `[mu][sc]sidechaincompress=threshold=0.02:ratio=10:attack=30:release=500[duck]`,
+    `[sp][duck]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`,
+  );
+  return { inputs, filter: parts.join(";"), durationSec: total, musicIndex };
 }

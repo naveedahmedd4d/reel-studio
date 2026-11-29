@@ -30,6 +30,7 @@ interface Props {
   allText: string;
   timelines: { lang: string; durationSec: number; pieces: number; captions: number }[];
   renders: RenderInfo[];
+  music: { key: string; label: string }[];
 }
 
 const LANG: Record<string, string> = { ur: "Urdu", en: "English", mixed: "Urdu and English" };
@@ -97,7 +98,7 @@ export function Flow(p: Props) {
       </Stage>
 
       <Stage id="render" number={4} title="Render the video" hint={STEPS[3].hint} status={status.render} open={!!open.render} onToggle={() => toggle("render")}>
-        <RenderPanel hasTimeline={p.timelines.length > 0} clipsReady={clipsTotal > 0 && clipsReady >= clipsTotal} timelines={p.timelines} renders={p.renders} isActive={active} onStart={start} />
+        <RenderPanel music={p.music} hasTimeline={p.timelines.length > 0} clipsReady={clipsTotal > 0 && clipsReady >= clipsTotal} timelines={p.timelines} renders={p.renders} isActive={active} onStart={start} />
       </Stage>
 
       <JobsPanel data={data} />

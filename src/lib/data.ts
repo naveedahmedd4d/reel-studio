@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { desc, eq, sql } from "drizzle-orm";
 import { getDb } from "../db/client";
@@ -72,4 +72,19 @@ export function characterImages(): Record<string, string> {
   } catch {
     return {};
   }
+}
+
+export interface MusicOption { key: string; label: string }
+
+/** Music you can put under a video: files in DATA_DIR/music, plus the older PERSONAL/music.mp3. */
+export function listMusic(): MusicOption[] {
+  const root = process.env.DATA_DIR ?? "";
+  const out: MusicOption[] = [];
+  try {
+    for (const f of readdirSync(path.join(root, "music")).sort()) {
+      if (/\.(mp3|m4a|wav|aac)$/i.test(f)) out.push({ key: `music/${f}`, label: f.replace(/\.[^.]+$/, "") });
+    }
+  } catch { /* no music folder yet */ }
+  if (existsSync(path.join(root, "PERSONAL", "music.mp3"))) out.push({ key: "PERSONAL/music.mp3", label: "Your music (PERSONAL/music.mp3)" });
+  return out;
 }

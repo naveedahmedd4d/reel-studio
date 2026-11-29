@@ -8,6 +8,7 @@ import { dataDir } from "../analyze/run";
 import { getReelBySlug } from "../db/queries";
 import * as t from "../db/schema";
 import type { Db } from "../jobs/queue";
+import { safeResolve } from "../lib/security";
 import { timelineSchema, type Timeline } from "../schemas";
 import type { JobContext } from "../worker/handlers";
 import { buildGraph, captionsToSrt, type Quality } from "./graph";
@@ -44,7 +45,7 @@ async function latestTimeline(db: Db, reelId: number, lang: string) {
 /** build / preview: render the latest timeline of each requested language to a 9:16 video with gold captions. */
 export function makeBuild(quality: Quality) {
   return async function build({ job, log, progress }: JobContext, db: Db): Promise<void> {
-    const { reelSlug, lang = "both" } = job.payload as { reelSlug: string; lang?: "ur" | "en" | "both" };
+    const { reelSlug, lang = "both", music, musicVolume } = job.payload as { reelSlug: string; lang?: "ur" | "en" | "both"; music?: string; musicVolume?: number };
     const reel = await getReelBySlug(db, reelSlug);
     const wanted = lang === "both" ? ["ur", "en"] : [lang];
     const clipRows = await db.select().from(t.clips).where(eq(t.clips.reelId, reel.id));
@@ -68,13 +69,15 @@ export function makeBuild(quality: Quality) {
       const tag = `${item.lang}-v${item.version}`;
       const srtName = `captions-${tag}.srt`;
       writeFileSync(path.join(outDir, srtName), captionsToSrt(timeline.captions));
-      const graph = buildGraph(timeline, files, quality, srtName);
+      const musicFile = music ? safeResolve(dataDir(), music) : undefined;
+      if (musicFile && !existsSync(musicFile)) throw new Error(`music file not found: ${music}`);
+      const graph = buildGraph(timeline, files, quality, srtName, musicFile ? { file: musicFile, volume: musicVolume } : undefined);
       const outName = `${quality}-${tag}.mp4`;
       const args = [
-        ...graph.inputs.flatMap((f) => { if (!existsSync(f)) throw new Error(`clip file missing: ${f}`); return ["-i", f]; }),
+        ...graph.inputs.flatMap((f, i) => { if (!existsSync(f)) throw new Error(`file missing: ${f}`); return i === graph.musicIndex ? ["-stream_loop", "-1", "-i", f] : ["-i", f]; }),
         "-filter_complex", graph.filter, "-map", "[v]", "-map", "[a]", "-t", String(graph.durationSec), ...ENCODE[quality], outName,
       ];
-      await log(`rendering ${quality} ${item.lang} (timeline v${item.version}, ${timeline.pieces.length} pieces, ${graph.durationSec.toFixed(1)}s)`);
+      await log(`rendering ${quality} ${item.lang} (timeline v${item.version}, ${timeline.pieces.length} pieces, ${graph.durationSec.toFixed(1)}s${musicFile ? ", with music" : ""})`);
       await encode(args, outDir, graph.durationSec, (f) => progress((idx + f) / todo.length));
 
       const key = `projects/${reelSlug}/renders/${outName}`;
