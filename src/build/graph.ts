@@ -42,7 +42,7 @@ export function freezeTime(t: Timeline, piece: Piece): number {
 export interface MusicOption { file: string; volume?: number }
 const MUSIC_MIN = 0.02;
 const MUSIC_MAX = 0.6;
-const MUSIC_DEFAULT = 0.2;
+const MUSIC_DEFAULT = 0.1;
 
 export function buildGraph(
   t: Timeline,
