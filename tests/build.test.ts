@@ -86,8 +86,8 @@ describe("buildGraph with background music", () => {
     expect(buildGraph(timeline, inputs, "final", undefined, { file: "/m.mp3", volume: 9 }).filter).toContain("volume=0.6");
     expect(buildGraph(timeline, inputs, "final", undefined, { file: "/m.mp3", volume: -1 }).filter).toContain("volume=0.02");
   });
-  it("uses a light 10% volume when none is given", () => {
-    expect(buildGraph(timeline, inputs, "final", undefined, { file: "/m.mp3" }).filter).toContain("volume=0.1");
+  it("uses a 20% volume when none is given", () => {
+    expect(buildGraph(timeline, inputs, "final", undefined, { file: "/m.mp3" }).filter).toContain("volume=0.2");
   });
   it("adds nothing when there is no music", () => {
     const plain = buildGraph(timeline, inputs, "final");

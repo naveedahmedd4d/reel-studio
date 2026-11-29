@@ -18,7 +18,7 @@ interface Props {
 /** Step 4: align (automatic), preview, build, watch and download. */
 export function RenderPanel({ music, hasTimeline, clipsReady, timelines, renders, isActive, onStart }: Props) {
   const [track, setTrack] = useState("");
-  const [volume, setVolume] = useState(0.1);
+  const [volume, setVolume] = useState(0.2);
   const withMusic = track ? { music: track, musicVolume: volume } : {};
   return (
     <div>
