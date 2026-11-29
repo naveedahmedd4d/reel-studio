@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { channelIdsOf, normalizeApify, normalizeYoutubeApi, normalizeYtdlp, type CandidateInput, type Platform } from "./normalize";
 
-export const ytdlpBin = (): string => process.env.YTDLP_BIN ?? path.join(process.cwd(), "pipeline", ".venv", "bin", "yt-dlp");
+export const ytdlpBin = (): string => process.env.YTDLP_BIN ?? path.join(/* turbopackIgnore: true */ process.cwd(), "pipeline", ".venv", "bin", "yt-dlp");
 export const ytdlpAvailable = (): boolean => existsSync(ytdlpBin());
 
 export type Mode = "api" | "apify" | "ytdlp" | "manual";

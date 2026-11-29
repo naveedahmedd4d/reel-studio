@@ -32,13 +32,13 @@ export async function durationOf(file: string): Promise<number> {
   return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
 }
 
-const whisperPython = () => process.env.WHISPER_PY ?? path.join(process.cwd(), "pipeline", ".venv-asr", "bin", "python");
+const whisperPython = () => process.env.WHISPER_PY ?? path.join(/* turbopackIgnore: true */ process.cwd(), "pipeline", ".venv-asr", "bin", "python");
 const whisperEnabled = () => process.env.WHISPER_DISABLED !== "1" && existsSync(whisperPython());
 
 /** Run pipeline/transcribe.py (faster-whisper). Slow on CPU: allow up to 15 minutes. */
 function transcribe(input: string, out: string): Promise<void> {
   return new Promise((resolve, reject) => {
-    const args = [path.join(process.cwd(), "pipeline", "transcribe.py"), input, "--out", out, "--model", process.env.WHISPER_MODEL ?? "small"];
+    const args = [path.join(/* turbopackIgnore: true */ process.cwd(), "pipeline", "transcribe.py"), input, "--out", out, "--model", process.env.WHISPER_MODEL ?? "small"];
     const c = spawn(whisperPython(), args);
     let err = "";
     const timer = setTimeout(() => { c.kill("SIGKILL"); reject(new Error("transcription timed out")); }, 15 * 60_000);
