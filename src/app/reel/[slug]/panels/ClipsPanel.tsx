@@ -20,7 +20,7 @@ export function ClipsPanel({ slug, cards, site, allText, clips, onUploaded }: Pr
     <div>
       <ClipCards cards={cards} site={site} allText={allText} />
       <h3 className="sub">2. Upload the clips</h3>
-      <ClipsUploader slug={slug} clips={clips} disabled={false} onQueued={onUploaded} />
+      <ClipsUploader slug={slug} clips={clips} labels={Object.fromEntries(cards.map((c) => [c.slot, `${c.slot} · ${c.character}`]))} disabled={false} onQueued={onUploaded} />
     </div>
   );
 }

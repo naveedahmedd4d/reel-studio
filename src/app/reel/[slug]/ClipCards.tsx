@@ -77,7 +77,7 @@ export function ClipCards({ cards, site, allText }: Props) {
             <li>Upload the pictures in the order shown (@image1 first).</li>
             <li>Paste the prompt and press Generate.</li>
             {site.instructions && <li>{site.instructions}</li>}
-            <li>Save the video with the file name shown, right away: the site deletes its history after 7 days.</li>
+            <li>Save the video right away: the site deletes its history after 7 days. Any name works; you match each clip to its scene when you upload. Naming it like the card (G1.mp4) matches it automatically.</li>
           </ol>
           <CopyButton text={allText} label="Copy all prompts" />
         </div>

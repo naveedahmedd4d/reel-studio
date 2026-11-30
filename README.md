@@ -230,3 +230,12 @@ Each clip the extension must make is a row in `generation_tasks` (`src/tasks/`):
 generating -> downloading -> done. If the site needs a person (`needs_login`, `needs_captcha`, `needs_human`, `out_of_credits`) the task
 waits for you and is resumed from the page; the extension never works around these. A failed task is tried 3 times, a task that stalls for
 10 minutes goes back in the queue when the next one is claimed, and sending the clips twice never makes duplicates (`planTasks`).
+
+## Making clips by hand (VidoGrid and similar sites)
+
+Clips are made by hand on the video site: the Clips step shows, for each scene, the prompt to copy and the character pictures to attach.
+Automating a site's web studio is not done here (VidoGrid's terms forbid it; see the site's own terms before ever changing that).
+When the clips are ready, drop them in the upload box with **any file names**. Each is matched to a scene: by its name when the name says
+which scene (`G3`, `scene03`, `04`), otherwise in the order the clips were made. You see a preview of every clip, change any match, and only
+then do they upload, renamed for their scenes. A scene that already has a clip is replaced only if you choose it. The clip check then runs
+(9:16 shape, audio, speech) and, when every scene has a clip, the reel is aligned.
