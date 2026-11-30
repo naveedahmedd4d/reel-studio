@@ -9,7 +9,7 @@ export interface PromptInput {
   brief?: string;
 }
 
-const LANG_RULES: Record<PromptInput["language"], string> = {
+export const LANG_RULES: Record<PromptInput["language"], string> = {
   ur: "Write each line in Urdu script (`ur`) and in Roman Urdu (`roman`), plus a short English version (`en`). Set `language` to \"ur\".",
   en: "Write each line in English (`en`) only. Set `language` to \"en\".",
   mixed: "Choose `ur` or `en` for each line. Urdu lines need `ur` and `roman` (and `en`); English lines need `en`.",

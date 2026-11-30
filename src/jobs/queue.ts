@@ -24,8 +24,10 @@ export async function enqueue(db: Db, type: string, payload: unknown, reelId?: n
   return row!.id;
 }
 
-/** Atomically take the oldest runnable job. Two workers never get the same row (SKIP LOCKED). */
-/** Claim the next job. `types` limits which job types this worker may take (all types when omitted or empty). */
+/**
+ * Atomically take the oldest runnable job. Two workers never get the same row (SKIP LOCKED).
+ * `types` limits which job types this worker may take (all types when omitted or empty).
+ */
 export async function claim(db: Db, workerId: string, types?: readonly string[]): Promise<ClaimedJob | null> {
   const typeFilter = types?.length ? sql`and type in (${sql.join(types.map((t) => sql`${t}`), sql`, `)})` : sql``;
   const res = await db.execute(sql`

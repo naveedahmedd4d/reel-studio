@@ -14,6 +14,8 @@ import { Stage } from "./Stage";
 import { AnalyzePanel } from "./panels/AnalyzePanel";
 import { ClipsPanel } from "./panels/ClipsPanel";
 import { ManualScript } from "./panels/ManualScript";
+import { StoryPanel } from "./panels/StoryPanel";
+import { TranscriptPanel } from "./panels/TranscriptPanel";
 import { RenderPanel } from "./panels/RenderPanel";
 import { ScriptPanel, type CharacterOption } from "./panels/ScriptPanel";
 import { useJobs } from "./use-jobs";
@@ -79,6 +81,11 @@ export function Flow(p: Props) {
       {data && !data.worker.online && (
         <p className="notice" role="alert">The worker is offline, so nothing will run. Start it in a terminal: <code>npm run worker</code></p>
       )}
+
+      <TranscriptPanel slug={p.slug} running={active("fetch_transcript")} lastJob={last("fetch_transcript")} onFetch={(url) => start({ type: "fetch_transcript", url })} onChanged={saved} />
+
+      <StoryPanel slug={p.slug} characters={p.characters} extracting={active("extract_story")} writing={active("write_story")}
+        lastExtract={last("extract_story")} lastWrite={last("write_story")} onStart={start} onChanged={saved} />
 
       <Stage id="analyze" number={1} title="Analyze the video" hint={STEPS[0].hint} status={status.analyze} open={!!open.analyze} onToggle={() => toggle("analyze")}
         summary={p.beats ? `${p.beats.durationSec.toFixed(1)}s · ${LANG[p.beats.language] ?? p.beats.language} · ${speech} speaking moments` : "Imported reel: analysis was not needed"}>

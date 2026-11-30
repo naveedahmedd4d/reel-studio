@@ -186,3 +186,27 @@ A cloud runner has no copy of your files, so jobs go through `src/storage`:
 Before a reel job the worker pulls `projects/<slug>/` (plus `characters.json` or the chosen music file when the job needs it)
 into `DATA_DIR`; after the job succeeds it pushes `projects/<slug>/` back. Only new, resized or newer files move, nothing is
 ever deleted on either side, and a failed job pushes nothing. Job code is unchanged: it still reads plain `DATA_DIR` paths.
+
+## Story text (transcript intake)
+
+A reel can carry the text of a story (`projects/<slug>/transcript.txt`). It comes from one of three places, all on the reel page:
+
+- **YouTube link:** queues `fetch_transcript`, which reads only the captions of one video with yt-dlp (uploaded captions first, then
+  YouTube's automatic ones), never the video or its audio. It needs the Mac worker: YouTube often blocks cloud servers.
+- **Pasted text** or an **uploaded** `.txt`, `.srt` or `.vtt` file. Captions are cleaned: timings, tags, sound cues and the repeats
+  in automatic captions are removed, and lines are rejoined into sentences.
+- **Edited by hand:** the text box is the source of truth. Saving keeps the old text as `transcript.previous.txt`.
+
+Automatic captions are often wrong, especially in Urdu, so read and fix them. The text is also what the copy check compares scripts against.
+
+## Write from a story
+
+With story text on the reel (see above), the panel "Write from the story" has two steps:
+
+1. `extract_story` keeps only what happens and how it feels, as an outline with no sentences. This is the only step that sees the source wording.
+2. `write_story` writes an original script for the characters you pick from the outline alone, at a level of change you choose
+   (light: same events, new words; medium: same message, new setting; heavy: only the message). Every line is then compared with the
+   source text (3-word overlap above 15% counts as too close) and rewritten up to twice; anything still close is logged as a warning.
+
+Both run on the Mac worker through the Claude CLI. The model runs with no tools, and the source text is fenced as data.
+Characters' pronouns from `characters.json` are passed along so roles are cast sensibly. Narrator voices and multi-character scenes are not supported yet.

@@ -19,7 +19,7 @@ describe("parseJobTypes", () => {
 
 describe("CLOUD_SAFE_JOB_TYPES", () => {
   it("never includes jobs that need the Claude CLI or that platforms block from datacenters", () => {
-    for (const t of ["write_script", "voice_script", "voice_reel", "analyze", "fetch_link", "sync_source", "download_video", "download_audio", "viral_run"]) {
+    for (const t of ["write_script", "voice_script", "voice_reel", "analyze", "fetch_link", "fetch_transcript", "extract_story", "write_story", "sync_source", "download_video", "download_audio", "viral_run"]) {
       expect(CLOUD_SAFE_JOB_TYPES).not.toContain(t);
     }
   });

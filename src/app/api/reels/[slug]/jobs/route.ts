@@ -8,6 +8,9 @@ import { jobs } from "../../../../../db/schema";
 import { dataDir, handle, slugParam } from "../../../../../lib/api";
 import { enqueue } from "../../../../../jobs/queue";
 import { HttpError } from "../../../../../lib/security";
+import { readOutline } from "../../../../../story/store";
+import { readTranscript } from "../../../../../transcript/store";
+import { normalizeYoutubeUrl } from "../../../../../transcript/youtube";
 import { workerOnline } from "../../../../../lib/data";
 
 export const runtime = "nodejs";
@@ -21,6 +24,14 @@ const musicFields = {
 
 const body = z.discriminatedUnion("type", [
   z.object({ type: z.literal("analyze") }),
+  z.object({ type: z.literal("fetch_transcript"), url: z.string().max(500) }),
+  z.object({ type: z.literal("extract_story") }),
+  z.object({
+    type: z.literal("write_story"),
+    characters: z.array(z.string().min(1)).min(1).optional(),
+    changeLevel: z.enum(["light", "medium", "heavy"]).default("medium"),
+    lineCount: z.number().int().min(4).max(40).default(10),
+  }),
   z.object({ type: z.literal("write_script"), characters: z.array(z.string().min(1)).min(1).optional() }),
   z.object({ type: z.literal("ingest_clips") }),
   z.object({ type: z.literal("align") }),
@@ -54,6 +65,13 @@ export function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
       if (!existsSync(path.join(dataDir(), "projects", slug, "incoming"))) throw new HttpError(400, "upload some clips first");
       payload.folder = `projects/${slug}/incoming`;
     }
+    if (type === "fetch_transcript") {
+      const clean = normalizeYoutubeUrl(String(payload.url));
+      if (!clean) throw new HttpError(400, "paste the link of one YouTube video (youtube.com or youtu.be)");
+      payload.url = clean;
+    }
+    if (type === "extract_story" && !readTranscript(dataDir(), slug).text) throw new HttpError(400, "add the story text first");
+    if (type === "write_story" && !readOutline(dataDir(), slug)) throw new HttpError(400, "make the story outline first");
     if (type === "analyze" && !reel.originalKey) throw new HttpError(400, "upload the original video first");
     const id = await enqueue(db, type, payload, reel.id);
     return Response.json({ id }, { status: 201 });
