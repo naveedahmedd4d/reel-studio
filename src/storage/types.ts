@@ -1,4 +1,7 @@
-/** One stored file. `modifiedMs` is the file's own modified time (not the upload time), so both sides compare like with like. */
+/**
+ * One stored file. `modifiedMs` is the file's modified time where the backend can keep one (a folder can), otherwise its
+ * upload time (Vercel Blob). The sync only relies on "never newer than the store's copy after a push or pull".
+ */
 export interface ObjectInfo {
   key: string;
   size: number;
@@ -15,6 +18,6 @@ export interface ObjectStore {
   list(prefix: string): Promise<ObjectInfo[]>;
   /** Copy the stored object to a local file path. */
   download(key: string, destPath: string): Promise<void>;
-  /** Copy a local file into the store and record `modifiedMs` as its modified time. */
+  /** Copy a local file into the store. Backends that can keep a modified time record `modifiedMs`; others use the upload time. */
   upload(key: string, srcPath: string, modifiedMs: number): Promise<void>;
 }

@@ -10,6 +10,7 @@
     "backfill": "tsx scripts/backfill.ts",
     "worker": "tsx src/worker/index.ts",
     "worker:once": "tsx src/worker/drain.ts",
+    "storage": "tsx scripts/storage.ts",
     "worker:smoke": "tsx scripts/worker-smoke.ts",
     "llm:smoke": "tsx scripts/llm-smoke.ts",
     "pipeline:smoke": "tsx scripts/pipeline-smoke.ts",
@@ -26,6 +27,7 @@
     "reel:delete": "tsx scripts/delete-reel.ts"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^0.45.4",
     "next": "^16.4.6",
@@ -43,5 +45,10 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@vercel/cli-config": {
+      "zod": "^4.6.7"
+    }
   }
 }

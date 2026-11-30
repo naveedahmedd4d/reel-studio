@@ -174,7 +174,11 @@ A cloud runner has no copy of your files, so jobs go through `src/storage`:
 
 - `STORAGE_DRIVER` empty or `local`: files stay in `DATA_DIR` (the Mac default, nothing changes).
 - `STORAGE_DRIVER=dir` with `STORAGE_DIR=/some/folder`: a folder acts as the shared store (for testing, or a mounted drive).
-- R2 / Blob / S3 drivers are not built yet; asking for one fails loudly.
+- `STORAGE_DRIVER=blob`: Vercel Blob. Create the store as **private** in the Vercel dashboard (Storage -> Blob), then set
+  `BLOB_READ_WRITE_TOKEN` (and leave `BLOB_ACCESS=private`). Blob keeps no custom modified time, so a file's modified time
+  there is its upload time; the sync is built to cope with that. Other drivers fail loudly.
+- Move files by hand: `npm run storage -- list|push|pull projects/<slug>/` (never deletes). Use `push` once to seed a reel.
+- GitHub Actions: add the `BLOB_READ_WRITE_TOKEN` repository secret and tick `use_storage` when you run the workflow.
 
 Before a reel job the worker pulls `projects/<slug>/` (plus `characters.json` or the chosen music file when the job needs it)
 into `DATA_DIR`; after the job succeeds it pushes `projects/<slug>/` back. Only new, resized or newer files move, nothing is

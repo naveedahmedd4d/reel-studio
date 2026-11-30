@@ -3,15 +3,15 @@
 #
 # Needs one repository secret: DATABASE_URL (the Neon connection string).
 #
-# IMPORTANT: until the storage module lands, jobs that read or write files (voice_reel, ingest_clips,
-# align, build, preview) cannot find your files on a runner. Keep job_types at "noop" until then.
+# File jobs (ingest_clips, align, build, preview) need the shared store: add the BLOB_READ_WRITE_TOKEN secret and
+# tick "use_storage". Without it a runner has none of your files, so keep job_types at "noop".
 name: cloud-worker
 
 on:
   workflow_dispatch:
     inputs:
       job_types:
-        description: "Comma list of job types this run may claim. Keep 'noop' until file storage is wired up."
+        description: "Comma list of job types this run may claim. File jobs need use_storage ticked."
         default: "noop"
         required: false
         type: string
@@ -20,6 +20,11 @@ on:
         default: "5"
         required: false
         type: string
+      use_storage:
+        description: "Pull each reel's files from Vercel Blob before a job and push results after (needs the BLOB_READ_WRITE_TOKEN secret)"
+        default: false
+        required: false
+        type: boolean
       with_whisper:
         description: "Install Whisper (slow, only for analyze jobs)"
         default: false
@@ -42,6 +47,9 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       WORKER_JOB_TYPES: ${{ inputs.job_types }}
       MAX_JOBS: ${{ inputs.max_jobs }}   # inputs go through env, never straight into the shell script
+      STORAGE_DRIVER: ${{ inputs.use_storage && 'blob' || '' }}
+      BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+      BLOB_ACCESS: private
       CAPTION_FONT: Liberation Sans
       DATA_DIR: ${{ runner.temp }}/data
     steps:
@@ -76,6 +84,10 @@ jobs:
 
       - name: Check the secret is set
         run: test -n "$DATABASE_URL" || { echo "::error::Add the DATABASE_URL repository secret"; exit 1; }
+
+      - name: Check the storage secret is set
+        if: ${{ inputs.use_storage }}
+        run: test -n "$BLOB_READ_WRITE_TOKEN" || { echo "::error::Add the BLOB_READ_WRITE_TOKEN repository secret"; exit 1; }
 
       - name: Drain the job queue
         run: npm run worker:once -- --max-jobs "$MAX_JOBS" --max-minutes 30
