@@ -7,6 +7,7 @@ export { DirStore } from "./dir-store";
 export { VercelBlobStore, vercelBlobApi, type BlobApi } from "./blob-store";
 export { pullPrefix, pushPrefix, type SyncResult } from "./sync";
 export { syncPlan, type SyncPlan } from "./plan";
+export { assertDeletablePrefix, planDelete, type DeletePlan } from "./prune";
 export { withJobSync } from "./job-sync";
 
 /**

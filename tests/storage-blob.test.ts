@@ -35,6 +35,9 @@ function fakeBlob() {
       objects.set(pathname, { body: Buffer.concat(chunks), uploadedAt: new Date(clock) });
       puts.push({ pathname, opts });
     },
+    async del(pathnames) {
+      for (const p of pathnames) objects.delete(p);
+    },
   };
   return { api, objects, puts, tick: (ms: number) => { clock += ms; } };
 }

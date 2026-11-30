@@ -177,7 +177,10 @@ A cloud runner has no copy of your files, so jobs go through `src/storage`:
 - `STORAGE_DRIVER=blob`: Vercel Blob. Create the store as **private** in the Vercel dashboard (Storage -> Blob), then set
   `BLOB_READ_WRITE_TOKEN` (and leave `BLOB_ACCESS=private`). Blob keeps no custom modified time, so a file's modified time
   there is its upload time; the sync is built to cope with that. Other drivers fail loudly.
-- Move files by hand: `npm run storage -- list|push|pull projects/<slug>/` (never deletes). Use `push` once to seed a reel.
+- Move files by hand: `npm run storage -- list|push|pull projects/<slug>/` (sync never deletes). Use `push` once to seed a reel.
+- Free space: `npm run storage -- delete projects/<slug>/ --keep renders/` shows what would go (a dry run); add `--yes` to delete
+  it from the store. It takes one reel folder or one exact file, never `projects/`. It does not touch your local files, and a
+  machine that still has them can push them back, so remove the local copy too if you want them gone.
 - GitHub Actions: add the `BLOB_READ_WRITE_TOKEN` repository secret and tick `use_storage` when you run the workflow.
 
 Before a reel job the worker pulls `projects/<slug>/` (plus `characters.json` or the chosen music file when the job needs it)

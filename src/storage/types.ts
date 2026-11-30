@@ -20,4 +20,6 @@ export interface ObjectStore {
   download(key: string, destPath: string): Promise<void>;
   /** Copy a local file into the store. Backends that can keep a modified time record `modifiedMs`; others use the upload time. */
   upload(key: string, srcPath: string, modifiedMs: number): Promise<void>;
+  /** Remove these keys. A key that is already gone is not an error. Sync never calls this; only the delete command does. */
+  delete(keys: readonly string[]): Promise<void>;
 }

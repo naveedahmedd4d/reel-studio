@@ -4,7 +4,7 @@ import { createWriteStream } from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { get, list, put } from "@vercel/blob";
+import { del, get, list, put } from "@vercel/blob";
 import { assertStoreKey } from "./keys";
 import type { ObjectInfo, ObjectStore } from "./types";
 
@@ -19,7 +19,11 @@ export interface BlobApi {
   /** The blob's bytes, or null when it does not exist. */
   getStream(pathname: string): Promise<ReadableStream<Uint8Array> | null>;
   put(pathname: string, body: Readable, opts: BlobPutOptions): Promise<void>;
+  /** Delete these blobs (a missing one is not an error). */
+  del(pathnames: string[]): Promise<void>;
 }
+
+const DELETE_BATCH = 100;
 
 export interface BlobStoreOptions {
   /** Folder inside the Blob store that holds everything, e.g. "reel-studio/". Hidden from callers. */
@@ -83,6 +87,13 @@ export class VercelBlobStore implements ObjectStore {
       multipart: size >= this.multipartFrom,
     });
   }
+
+  async delete(keys: readonly string[]): Promise<void> {
+    keys.forEach(assertStoreKey); // check every key before deleting any
+    for (let i = 0; i < keys.length; i += DELETE_BATCH) {
+      await this.api.del(keys.slice(i, i + DELETE_BATCH).map((k) => this.namespace + k));
+    }
+  }
 }
 
 /** The real Vercel Blob client. `access` must match how the store was created in Vercel (private is the safe choice). */
@@ -98,6 +109,9 @@ export function vercelBlobApi(token: string, access: "private" | "public"): Blob
     },
     async put(pathname, body, opts) {
       await put(pathname, body, { access, token, allowOverwrite: true, addRandomSuffix: false, multipart: opts.multipart, ...(opts.contentType ? { contentType: opts.contentType } : {}) });
+    },
+    async del(pathnames) {
+      await del(pathnames, { token });
     },
   };
 }
