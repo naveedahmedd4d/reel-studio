@@ -1,14 +1,14 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { eq, sql } from "drizzle-orm";
 import { dataDir } from "../analyze/run";
-import { getReelBySlug, latestJson, nextVersion } from "../db/queries";
+import { getReelBySlug, latestJson } from "../db/queries";
 import * as t from "../db/schema";
 import type { Db } from "../jobs/queue";
 import { llm } from "../llm";
 import { beatsSchema, scriptSchema } from "../schemas";
 import type { JobContext } from "../worker/handlers";
 import { buildScriptPrompt } from "./prompt";
+import { saveScript } from "./save";
 import { flagSimilarScript } from "./similarity";
 
 /** write_script: blueprint -> original dialogue -> validated script, with a copy check against the original transcript. */
@@ -46,11 +46,6 @@ export async function writeScript({ job, log, progress }: JobContext, db: Db): P
     await log("no transcript.txt, skipping the copy check");
   }
 
-  const version = await nextVersion(db, t.scripts, reel.id);
-  await db.insert(t.scripts).values({ reelId: reel.id, version, json: script });
-  for (const c of script.clips) {
-    await db.insert(t.clips).values({ reelId: reel.id, slot: c.slot, status: "missing" }).onConflictDoNothing();
-  }
-  await db.update(t.reels).set({ state: "scripted", updatedAt: sql`now()` }).where(eq(t.reels.id, reel.id));
+  const version = await saveScript(db, reel.id, script);
   await log(`script v${version} saved: ${script.lines.length} lines, ${script.clips.length} clips`);
 }

@@ -13,6 +13,7 @@ import type { RenderInfo } from "./Renders";
 import { Stage } from "./Stage";
 import { AnalyzePanel } from "./panels/AnalyzePanel";
 import { ClipsPanel } from "./panels/ClipsPanel";
+import { ManualScript } from "./panels/ManualScript";
 import { RenderPanel } from "./panels/RenderPanel";
 import { ScriptPanel, type CharacterOption } from "./panels/ScriptPanel";
 import { useJobs } from "./use-jobs";
@@ -59,6 +60,7 @@ export function Flow(p: Props) {
     try { await fn(); await refresh(); router.refresh(); } catch (e) { setError(e instanceof Error ? e.message : "something went wrong"); }
   }
   const start = (body: Record<string, unknown>) => run(() => postJson(`/api/reels/${p.slug}/jobs`, body));
+  const saved = () => run(async () => undefined);
   const jobs = data?.jobs ?? [];
   const last = (type: string) => jobs.find((j) => j.type === type);
   const speech = p.beats?.beats.filter((b) => b.kind === "speech").length ?? 0;
@@ -81,6 +83,7 @@ export function Flow(p: Props) {
       <Stage id="analyze" number={1} title="Analyze the video" hint={STEPS[0].hint} status={status.analyze} open={!!open.analyze} onToggle={() => toggle("analyze")}
         summary={p.beats ? `${p.beats.durationSec.toFixed(1)}s · ${LANG[p.beats.language] ?? p.beats.language} · ${speech} speaking moments` : "Imported reel: analysis was not needed"}>
         <AnalyzePanel hasOriginal={p.hasOriginal} beats={p.beats} transcript={p.transcript} running={active("analyze")} lastJob={last("analyze")} onAnalyze={() => start({ type: "analyze" })} />
+        {!p.script && !p.beats && <ManualScript slug={p.slug} startOpen={!p.hasOriginal} onSaved={saved} />}
       </Stage>
 
       <Stage id="script" number={2} title="Write the script" hint={STEPS[1].hint} status={status.script} open={!!open.script} onToggle={() => toggle("script")}
@@ -91,6 +94,7 @@ export function Flow(p: Props) {
           onWrite={(characters) => start({ type: "write_script", characters })}
           onApprove={() => run(() => postJson(`/api/reels/${p.slug}/approve`, {}))}
         />
+        {!active("write_script") && <ManualScript key={p.script ? "has-script" : "no-script"} slug={p.slug} onSaved={saved} />}
       </Stage>
 
       <Stage id="clips" number={3} title="Make the clips" hint={STEPS[2].hint} status={status.clips} open={!!open.clips} onToggle={() => toggle("clips")}
