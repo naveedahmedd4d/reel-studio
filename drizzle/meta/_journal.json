@@ -36,6 +36,13 @@
       "when": 1795789189258,
       "tag": "0004_shiny_james_howlett",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796042959033,
+      "tag": "0005_add_api_tokens",
+      "breakpoints": true
     }
   ]
 }

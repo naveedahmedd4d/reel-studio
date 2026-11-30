@@ -5,6 +5,7 @@ import { AutoRuns } from "../discover/AutoRuns";
 import { usePoll } from "../discover/use-poll";
 import { AccountPanel } from "./AccountPanel";
 import { ClipSitePanel } from "./ClipSitePanel";
+import { TokensPanel } from "./TokensPanel";
 
 export function SettingsView() {
   const jobs = usePoll<JobsData>("/api/discover/jobs");
@@ -12,6 +13,7 @@ export function SettingsView() {
     <>
       <AutoRuns workerOnline={jobs.data?.worker.online ?? false} onChanged={() => void jobs.reload()} />
       <ClipSitePanel />
+      <TokensPanel />
       <AccountPanel />
     </>
   );

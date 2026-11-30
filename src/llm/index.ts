@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import { QuotaError } from "../jobs/logic";
+import { anthropicApi } from "./anthropic-api";
 import { claudeCli } from "./claude-cli";
 import { openrouter } from "./openrouter";
 
@@ -31,7 +32,19 @@ const ORDER: Record<string, string[]> = {
 };
 const DEFAULT_ORDER = ["claude-cli"];
 
-export function backendsFor(task: string, all: Backend[] = [claudeCli, openrouter]): Backend[] {
+const ALL_BACKENDS: Backend[] = [claudeCli, openrouter, anthropicApi];
+
+/**
+ * Backends to try for a task. LLM_BACKENDS (comma list, e.g. "anthropic-api,claude-cli") overrides the built-in order for
+ * every task, so one setting moves the whole app between your Claude plan, your own API key, or both.
+ */
+export function backendsFor(task: string, all: Backend[] = ALL_BACKENDS, env: Record<string, string | undefined> = process.env): Backend[] {
+  const forced = (env.LLM_BACKENDS ?? "").split(",").map((n) => n.trim()).filter(Boolean);
+  if (forced.length) {
+    const unknown = forced.filter((n) => !all.some((b) => b.name === n));
+    if (unknown.length) throw new Error(`unknown backend ${unknown.join(", ")} in LLM_BACKENDS (known: ${all.map((b) => b.name).sort().join(", ")})`);
+    return forced.flatMap((n) => all.filter((b) => b.name === n));
+  }
   return (ORDER[task] ?? DEFAULT_ORDER).flatMap((n) => all.filter((b) => b.name === n));
 }
 

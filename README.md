@@ -210,3 +210,23 @@ With story text on the reel (see above), the panel "Write from the story" has tw
 
 Both run on the Mac worker through the Claude CLI. The model runs with no tools, and the source text is fenced as data.
 Characters' pronouns from `characters.json` are passed along so roles are cast sensibly. Narrator voices and multi-character scenes are not supported yet.
+
+## AI backends
+
+`LLM_BACKENDS` (comma list) sets which backends run every AI task and in what order; unset keeps the built-in order (the Claude CLI).
+`anthropic-api` calls the Anthropic API with `ANTHROPIC_API_KEY`, so it works where the CLI cannot (a cloud runner, Vercel).
+It uses `claude-opus-5-5` unless `ANTHROPIC_MODEL` says otherwise, sends images (png, jpg, webp, gif up to 5 MB), turns on the API's
+refusal fallback, treats a rate limit as a wait (using `retry-after`), and never puts the key in an error message.
+Usage is billed to your API account, not your Claude plan.
+
+## Extension access (tokens and tasks)
+
+The Chrome extension never uses your login. It uses a **token** made in Settings -> Extension tokens (shown once, only its SHA-256 hash is
+stored, revocable). Its routes live under `/api/ext/*`, accept only `Authorization: Bearer <token>` (never a cookie), do not require
+localhost (so they work once the app is online), and answer CORS only for Chrome extensions (`EXTENSION_ORIGINS` can limit it to yours).
+`GET /api/ext/whoami` checks a token. Tokens need the `api_tokens` table: `drizzle/0005_add_api_tokens.sql` (apply with `npm run db:migrate`).
+
+Each clip the extension must make is a row in `generation_tasks` (`src/tasks/`): queued -> opening -> uploading_refs -> submitting ->
+generating -> downloading -> done. If the site needs a person (`needs_login`, `needs_captcha`, `needs_human`, `out_of_credits`) the task
+waits for you and is resumed from the page; the extension never works around these. A failed task is tried 3 times, a task that stalls for
+10 minutes goes back in the queue when the next one is claimed, and sending the clips twice never makes duplicates (`planTasks`).

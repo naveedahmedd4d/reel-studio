@@ -394,3 +394,4 @@ a.btn { text-decoration: none; display: inline-block; }
 .transcript-body { display: grid; gap: var(--space-2); margin-top: var(--space-2); max-width: 46rem; }
 .transcript-link { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: end; }
 .transcript-link .field { flex: 1 1 18rem; }
+.token-value { display: block; padding: 0.5rem 0.75rem; background: var(--paper); border: 2px solid var(--ink); overflow-wrap: anywhere; user-select: all; }

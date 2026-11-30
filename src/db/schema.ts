@@ -173,3 +173,15 @@ export const worker = pgTable("worker", {
   lastHeartbeat: timestamp("last_heartbeat", { withTimezone: true }).notNull().defaultNow(),
   version: text("version"),
 });
+
+/** Access tokens for the Chrome extension. Only a SHA-256 hash is stored; the token itself is shown once, when it is made. */
+export const apiTokens = pgTable("api_tokens", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  tokenHash: text("token_hash").notNull().unique(),
+  prefix: text("prefix").notNull(), // first few characters, to tell tokens apart in the list
+  scopes: jsonb("scopes").notNull().default(sql`'["extension"]'::jsonb`),
+  createdAt: now(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+}, (t) => [index("api_tokens_active_idx").on(t.revokedAt)]);
