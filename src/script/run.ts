@@ -22,7 +22,8 @@ export async function writeScript({ job, log, progress }: JobContext, db: Db): P
   const chars = characters ?? Object.keys(JSON.parse(readFileSync(path.join(dataDir(), "characters.json"), "utf8")));
   const sheet = path.join(dataDir(), "projects", reelSlug, "analysis", "contact.jpg");
   const images = existsSync(sheet) ? [sheet] : [];
-  const prompt = buildScriptPrompt({ beats, characters: chars, title: reel.title ?? reelSlug, language: reel.language as "ur" | "en" | "mixed" });
+  const briefFile = path.join(dataDir(), "projects", reelSlug, "brief.txt");
+  const prompt = buildScriptPrompt({ beats, characters: chars, title: reel.title ?? reelSlug, language: reel.language as "ur" | "en" | "mixed", brief: existsSync(briefFile) ? readFileSync(briefFile, "utf8") : undefined });
 
   await log(`asking the model (${images.length ? "with" : "without"} contact sheet)`);
   let script = await llm({ task: "write_script", prompt, images, schema: scriptSchema });

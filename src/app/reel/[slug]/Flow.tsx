@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { STEPS, currentStep, stepStatuses, type StepId } from "../../../lib/flow";
 import { postJson } from "../../../lib/client";
+import type { ClipSite } from "../../../lib/clip-site";
 import type { ClipCard } from "../../../script/cards";
 import type { Beats, Script } from "../../../schemas";
 import type { ClipInfo } from "./ClipsUploader";
@@ -26,7 +27,7 @@ interface Props {
   characters: CharacterOption[];
   clips: ClipInfo[];
   cards: ClipCard[];
-  settings: readonly { label: string; value: string }[];
+  site: ClipSite;
   allText: string;
   timelines: { lang: string; durationSec: number; pieces: number; captions: number }[];
   renders: RenderInfo[];
@@ -94,7 +95,7 @@ export function Flow(p: Props) {
 
       <Stage id="clips" number={3} title="Make the clips" hint={STEPS[2].hint} status={status.clips} open={!!open.clips} onToggle={() => toggle("clips")}
         summary={`${clipsReady} of ${clipsTotal} clips ready`}>
-        <ClipsPanel slug={p.slug} cards={p.cards} settings={p.settings} allText={p.allText} clips={p.clips} onUploaded={refresh} />
+        <ClipsPanel slug={p.slug} cards={p.cards} site={p.site} allText={p.allText} clips={p.clips} onUploaded={refresh} />
       </Stage>
 
       <Stage id="render" number={4} title="Render the video" hint={STEPS[3].hint} status={status.render} open={!!open.render} onToggle={() => toggle("render")}>

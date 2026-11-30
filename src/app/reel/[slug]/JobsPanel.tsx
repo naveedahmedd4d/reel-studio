@@ -7,7 +7,7 @@ const LABEL: Record<string, string> = {
 };
 const NAME: Record<string, string> = {
   analyze: "Analyze", write_script: "Write script", ingest_clips: "Check clips", align: "Align", build: "Build final", preview: "Preview",
-  fetch_link: "Read link", sync_source: "Sync channel", download_video: "Download video", viral_run: "Daily viral list",
+  fetch_link: "Read link", sync_source: "Sync channel", download_video: "Download video", download_audio: "Download voice", voice_script: "Write script from voice", voice_reel: "Make reel from voice", viral_run: "Daily viral list",
 };
 
 export function JobsPanel({ data, title = "Activity" }: { data: JobsData | null; title?: string }) {

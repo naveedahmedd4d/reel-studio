@@ -1,6 +1,6 @@
 import { mkdirSync, statSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { dataDir } from "../analyze/run";
 import * as t from "../db/schema";
 import { enqueue, type Db } from "../jobs/queue";
@@ -36,6 +36,8 @@ export async function fetchLink({ job, log }: JobContext, db: Db): Promise<void>
   if (!detectPlatform(url)) throw new Error("that does not look like a link");
   const c = await ytdlpMetadata(url);
   await upsertCandidates(db, [c], null);
+  // A pasted link goes straight to My Studio, even if it was in the feed or hidden before.
+  await db.update(t.candidates).set({ status: "studio" }).where(and(eq(t.candidates.platform, c.platform), eq(t.candidates.platformVideoId, c.platformVideoId), inArray(t.candidates.status, ["new", "dismissed"])));
   await log(`added: ${c.title ?? c.platformVideoId} (${c.platform}${c.views != null ? `, ${c.views} views` : ""})`);
 }
 

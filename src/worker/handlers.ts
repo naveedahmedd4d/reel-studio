@@ -6,6 +6,8 @@ import { ingestClips } from "../clips/run";
 import { align } from "../align/run";
 import { makeBuild } from "../build/run";
 import { downloadVideo, fetchLink, syncSource } from "../discover/run";
+import { downloadAudio } from "../discover/audio-run";
+import { voiceReel, voiceScript } from "../voice/run";
 import { viralRun } from "../viral/run";
 
 export interface JobContext {
@@ -31,4 +33,4 @@ const noop: Handler = async ({ job, log, progress }) => {
 };
 
 /** Handlers are added as each pipeline step lands. Allowlisted types without one fail clearly. */
-export const handlers: Partial<Record<JobType, Handler>> = { noop, analyze, write_script: writeScript, ingest_clips: ingestClips, align, fetch_link: fetchLink, sync_source: syncSource, download_video: downloadVideo, viral_run: viralRun, build: makeBuild("final"), preview: makeBuild("preview") };
+export const handlers: Partial<Record<JobType, Handler>> = { noop, analyze, write_script: writeScript, ingest_clips: ingestClips, align, fetch_link: fetchLink, sync_source: syncSource, download_video: downloadVideo, download_audio: downloadAudio, voice_script: voiceScript, voice_reel: voiceReel, viral_run: viralRun, build: makeBuild("final"), preview: makeBuild("preview") };

@@ -58,8 +58,8 @@ upload clips, align, preview, build), a live activity list and a video player.
 (clip speech start lands on the original's beat, speed up to 1.3x, silent holds fill gaps, captions at spoken times).
 `build` and `preview` render a timeline to 9:16 video with gold captions, frame-exact pieces, loudness levelling
 and fades, into `projects/<slug>/renders/` (never over your old finals). Preview is 540x960 and fast.
-`/discover`: paste a video link, follow channels, a ranked feed (trending = views per day), and "Use as template", which downloads the video,
-creates the reel and starts analyzing. Works without any key through yt-dlp. Optional keys switch on better sources:
+`/discover`: follow channels and browse a ranked feed (trending = views per day). "Add to My Studio" moves a video out of the feed.
+`/studio` (My Studio): paste a video link there too. Each video has "Remake this video" (downloads it, creates the reel and starts analyzing), plus the voice and script buttons below. Works without any key through yt-dlp. Optional keys switch on better sources:
 `YOUTUBE_API_KEY` (official API), `APIFY_TOKEN` (Instagram and TikTok). Without a key everything falls back to yt-dlp or pasting links.
 `Make the clips` cards (reel page): per clip the prompt to copy (it always names @image1, includes the exact Urdu script plus Roman Urdu or the English line,
 and says 9:16), the reference pictures numbered in upload order with download links, the file name to save as, a one-click Copy, and the site settings checklist.
@@ -134,6 +134,22 @@ It also writes `<DATA_DIR>/feeds/instagram-YYYY-MM-DD-raw.json` (what Apify retu
 Options: `--hashtags a,b --per 60 --min-views 50000 --top 25 --dry --no-save`. `--dry` shows the plan and spends nothing. One run asks for at most hashtags x per items (hard caps: 6 and 100).
 Needs `APIFY_TOKEN` in `.env`; check the price in your Apify console. The default actor is `apify~instagram-hashtag-scraper` (override with `APIFY_INSTAGRAM_HASHTAG_ACTOR`).
 **Not tested against the live actor yet** (no token): if the first run's field names differ, the raw file shows what to adjust. Scraping Instagram goes against its terms even for public data.
+
+## Download voice (bayan and other talks, in My Studio)
+
+Every card on /discover has a **Download voice** button. It queues a `download_audio` job; the worker uses yt-dlp to fetch only the audio (never the picture) and saves it as an MP3 in `<DATA_DIR>/audio/<platform>-<videoId>.mp3`. When it is done the card shows a player and a **Save voice** link. Pasted links work too, since they are cards as well.
+
+- Needs `ffmpeg` on the PATH for MP3. Without it the original M4A audio is saved instead (plays everywhere, no conversion).
+- Size: about 60 MB per hour of speech (MP3 quality 5). Anything over 500 MB is refused.
+- The same video always maps to the same file, so pressing twice cannot duplicate it.
+- The worker must be running (`npm run worker`) and restarted after updates.
+- Use it for your own listening and reference. The recording belongs to whoever made it.
+
+### Script from a voice
+
+Once a voice is saved, the card offers **Write script**. The worker reads the audio with whisper (about as long as the talk lasts, a bit less), then Claude writes a clean script in the speaker's language: title, summary, key points and readable text. **View script** opens it and **Transcript** saves the raw whisper text. Both are kept next to the voice in `<DATA_DIR>/audio/`.
+
+**Make reel** then creates a reel from that script: a 45 second blueprint of 6 speech slots, plus the talk's message as a brief. `write_script` turns the message into dialogue for your characters, in their own words, not a reading of the talk. Only the first 60,000 characters of a very long transcript go to Claude.
 
 ## The reel page flow
 

@@ -20,6 +20,6 @@ describe("emptyMessage", () => {
     expect(m.text).toMatch(/Any content/);
     expect(m.command).toBeUndefined();
   });
-  it("keeps the plain message for the default view", () => expect(emptyMessage(view()).text).toMatch(/Paste a video link/));
+  it("keeps the plain message for the default view", () => expect(emptyMessage(view()).text).toMatch(/paste a video link in My Studio/));
   it("lets the platform win over the other switches", () => expect(emptyMessage(view({ platform: "tiktok", scope: "trending", pk: true })).command).toBe("npm run tiktok:viral"));
 });

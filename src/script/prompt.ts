@@ -5,6 +5,8 @@ export interface PromptInput {
   characters: string[];
   title: string;
   language: "ur" | "en" | "mixed";
+  /** A message to turn into dialogue (from a talk). Not the talk's wording. */
+  brief?: string;
 }
 
 const LANG_RULES: Record<PromptInput["language"], string> = {
@@ -27,7 +29,7 @@ Title: ${i.title}
 Total length: ${i.beats.durationSec.toFixed(1)}s
 Our characters: ${i.characters.join(", ")}
 
-Speech slots (one dialogue line per slot, in order, staying within the word budget so it fits the slot):
+${i.brief ? `Message to turn into dialogue (the characters should convey this in their own words and a fitting setting, not read it out):\n${i.brief}\n\n` : ""}Speech slots (one dialogue line per slot, in order, staying within the word budget so it fits the slot):
 ${beatLines}
 
 Rules:

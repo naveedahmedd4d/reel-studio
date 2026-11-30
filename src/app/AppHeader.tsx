@@ -17,6 +17,7 @@ export async function AppHeader() {
         <>
           <nav className="nav" aria-label="Main">
             <Link href="/discover">Discover</Link>
+            <Link href="/studio">My Studio</Link>
             <Link href="/reels">Reels</Link>
             <Link href="/settings">Settings</Link>
             <Link href="/new" className="nav-new">+ New reel</Link>

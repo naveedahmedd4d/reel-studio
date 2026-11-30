@@ -1,9 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
+import type { ClipSite } from "../../../lib/clip-site";
 import type { ClipCard } from "../../../script/cards";
 
-interface Props { cards: ClipCard[]; settings: readonly { label: string; value: string }[]; allText: string }
+interface Props { cards: ClipCard[]; site: ClipSite; allText: string }
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -49,15 +50,23 @@ function CopyButton({ text, label, className = "btn btn-sm", selectId }: { text:
 }
 
 /** One card per clip: what to paste, which pictures to upload (in order), and what to name the file. */
-export function ClipCards({ cards, settings, allText }: Props) {
+export function ClipCards({ cards, site, allText }: Props) {
   return (
     <section aria-labelledby="prompts-h">
       <h3 id="prompts-h" className="sub">1. Make each clip on the site</h3>
       <div className="recipe">
         <div>
-          <h3>Set these on the site</h3>
+          <h3>Set these on {site.name}</h3>
+          <p><a className="btn btn-primary btn-sm" href={site.url} target="_blank" rel="noopener noreferrer">Open {site.name}</a></p>
+          {(site.models || site.dailyLimit || site.time) && (
+            <ul className="site-facts">
+              {site.models && <li>Models: {site.models}</li>}
+              {site.dailyLimit && <li>Daily limit: {site.dailyLimit}</li>}
+              {site.time && <li>Time: {site.time}</li>}
+            </ul>
+          )}
           <ul className="checks">
-            {settings.map((s) => (
+            {site.settings.map((s) => (
               <li key={s.label}><label><input type="checkbox" /> <span>{s.label}: <strong>{s.value}</strong></span></label></li>
             ))}
           </ul>
@@ -67,6 +76,7 @@ export function ClipCards({ cards, settings, allText }: Props) {
           <ol className="how">
             <li>Upload the pictures in the order shown (@image1 first).</li>
             <li>Paste the prompt and press Generate.</li>
+            {site.instructions && <li>{site.instructions}</li>}
             <li>Save the video with the file name shown, right away: the site deletes its history after 7 days.</li>
           </ol>
           <CopyButton text={allText} label="Copy all prompts" />

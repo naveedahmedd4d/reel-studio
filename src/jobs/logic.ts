@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /** The only job types the worker will ever run. API routes cannot enqueue anything else. */
 export const JOB_TYPES = [
-  "noop", "fetch_link", "sync_source", "download_video", "viral_run", "analyze", "write_script", "ingest_clips", "align", "build", "preview",
+  "noop", "fetch_link", "sync_source", "download_video", "download_audio", "voice_script", "voice_reel", "viral_run", "analyze", "write_script", "ingest_clips", "align", "build", "preview",
 ] as const;
 export type JobType = (typeof JOB_TYPES)[number];
 
@@ -23,6 +23,9 @@ const payloads: Record<JobType, z.ZodType> = {
   sync_source: z.object({ sourceId: z.number().int() }),
   fetch_link: z.object({ url: z.string().url().max(500) }),
   download_video: z.object({ candidateId: z.number().int() }),
+  download_audio: z.object({ candidateId: z.number().int() }),
+  voice_script: z.object({ candidateId: z.number().int() }),
+  voice_reel: z.object({ candidateId: z.number().int() }),
   viral_run: z.object({ platform: z.enum(["instagram", "tiktok"]) }),
   analyze: reelPayload,
   write_script: reelPayload.extend({ characters: z.array(z.string().min(1)).min(1).optional() }),

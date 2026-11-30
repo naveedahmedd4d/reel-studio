@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireSession } from "../../../auth/page";
 import { characterImages, getReelDetail, listCharacterNames, listMusic } from "../../../lib/data";
-import { CLIP_SETTINGS, allPromptsText, clipCards } from "../../../script/cards";
+import { loadClipSite } from "../../../lib/clip-site-store";
+import { allPromptsText, clipCards } from "../../../script/cards";
 import { ReelActions } from "../../ReelActions";
 import { Flow } from "./Flow";
 
@@ -14,6 +15,7 @@ export default async function ReelPage({ params }: { params: Promise<{ slug: str
   const d = await getReelDetail(slug);
   if (!d) notFound();
   const { reel, script, clips, timelines, renders, beats, transcript } = d;
+  const site = loadClipSite(process.env.DATA_DIR ?? "");
   const images = characterImages();
   const cards = script ? clipCards(script, { characterImages: images, status: Object.fromEntries(clips.map((c) => [c.slot, c.status])) }) : [];
   const bySlot = new Map(clips.map((c) => [c.slot, c]));
@@ -33,7 +35,7 @@ export default async function ReelPage({ params }: { params: Promise<{ slug: str
         characters={listCharacterNames().map((name) => ({ name, image: images[name] ?? null }))}
         clips={(script?.clips ?? []).map((c) => ({ slot: c.slot, status: bySlot.get(c.slot)?.status ?? "missing", warnings: (bySlot.get(c.slot)?.warnings as string[] | undefined) ?? [] }))}
         cards={cards}
-        settings={CLIP_SETTINGS}
+        site={site}
         allText={allPromptsText(cards)}
         timelines={timelines.map((t) => {
           const j = t.json as { durationSec: number; pieces: unknown[]; captions: unknown[] };

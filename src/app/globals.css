@@ -137,6 +137,7 @@ main { max-width: 56rem; margin: 0 auto; padding: var(--space-4) clamp(1rem, 5vw
 .switch { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--mono); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; cursor: pointer; }
 .switch input { width: 1.2rem; height: 1.2rem; accent-color: var(--signal); cursor: pointer; }
 .switch input:disabled { cursor: not-allowed; }
+.card-audio { width: 100%; margin-top: var(--space-1); }
 .notice-row { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
 .btn-danger { color: var(--bad); border-color: var(--bad); box-shadow: 3px 3px 0 var(--bad); }
 .btn-danger:hover:not(:disabled) { background: var(--bad); color: var(--paper); box-shadow: 4px 4px 0 var(--ink); }
@@ -328,3 +329,54 @@ a.btn { text-decoration: none; display: inline-block; }
 .music select { font: inherit; padding: 0.45rem 0.6rem; border: 2px solid var(--ink); background: var(--paper); max-width: 100%; }
 .music-vol { display: flex; gap: 0.6rem; align-items: center; font-family: var(--mono); font-size: 0.75rem; }
 .music-vol input { accent-color: var(--ink); }
+
+/* Clip site catalog: a ledger table in the app's paper / ink / signal language */
+.site-filter { display: flex; flex-wrap: wrap; gap: 0; margin: 0 0 var(--space-2); }
+.site-filter-btn {
+  font: inherit; font-family: var(--mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em;
+  padding: 0.45rem 0.9rem; background: transparent; color: var(--ink); border: 2px solid var(--ink); margin-right: -2px; cursor: pointer;
+  transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+}
+.site-filter-btn span { color: var(--ink-soft); margin-left: 0.35rem; }
+.site-filter-btn:hover { background: var(--paper-2); }
+.site-filter-btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.site-filter-btn[aria-pressed="true"] span { color: var(--paper); opacity: 0.7; }
+
+.site-table-wrap { border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); margin-bottom: var(--space-2); }
+.site-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.site-table thead th {
+  font-family: var(--mono); font-size: 0.68rem; font-weight: 400; text-transform: uppercase; letter-spacing: 0.1em;
+  color: var(--ink-soft); text-align: left; padding: 0.7rem 0.8rem; border-bottom: 1px solid var(--ink);
+}
+.site-table tbody tr { border-bottom: 1px solid var(--rule); transition: background var(--duration-fast) var(--ease-out); }
+.site-table tbody tr:last-child { border-bottom: 0; }
+.site-table tbody tr:hover { background: var(--paper-2); }
+.site-table td, .site-table tbody th { text-align: left; font-weight: 400; vertical-align: top; padding: 0.85rem 0.8rem; line-height: 1.4; }
+.site-table tbody th a { font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.site-table tbody th a:hover { color: var(--signal-ink); }
+.site-table tbody th small { display: block; margin-top: 0.3rem; color: var(--ink-soft); font-size: 0.8rem; max-width: 22rem; }
+.site-table .site-act { text-align: right; white-space: nowrap; }
+.site-table .is-chosen { background: oklch(94% 0.05 60); box-shadow: inset 4px 0 0 var(--signal); }
+.site-table .is-chosen .btn { background: var(--ink); color: var(--paper); box-shadow: none; }
+.cell-unknown { color: var(--ink-soft); font-family: var(--mono); font-size: 0.78rem; opacity: 0.75; }
+
+.tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.45rem; }
+.fam { display: block; width: fit-content; margin: 0; font-family: var(--mono); font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.08em; padding: 0.1rem 0.4rem; border: 1.5px solid currentColor; }
+.fam-veo3 { color: var(--ok); }
+.fam-verified { background: var(--ok); border-color: var(--ok); color: var(--paper); }
+.fam-grok { color: var(--signal-ink); }
+.chip-unverified { color: var(--warn); margin-left: 0.5rem; padding: 0.1rem 0.4rem; font-size: 0.62rem; }
+
+/* Small screens: each row becomes a stacked entry with its own labels */
+@media (max-width: 52rem) {
+  .site-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .site-table, .site-table tbody, .site-table tr, .site-table td, .site-table tbody th { display: block; width: 100%; }
+  .site-table tbody tr { padding: 0.8rem 0.4rem; }
+  .site-table td, .site-table tbody th { padding: 0.2rem 0.4rem; }
+  .site-table td[data-label]::before { content: attr(data-label); display: block; font-family: var(--mono); font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-soft); }
+  .site-table .site-act { text-align: left; padding-top: 0.5rem; }
+}
+@media (prefers-reduced-motion: reduce) { .site-filter-btn, .site-table tbody tr { transition: none; } }
+
+.site-how { border-left: 4px solid var(--signal); padding: 0.2rem 0 0.2rem var(--space-2); margin-top: var(--space-3); max-width: 42rem; }
+.site-how .sub { margin-top: 0; }

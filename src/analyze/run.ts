@@ -33,15 +33,15 @@ export async function durationOf(file: string): Promise<number> {
 }
 
 const whisperPython = () => process.env.WHISPER_PY ?? path.join(/* turbopackIgnore: true */ process.cwd(), "pipeline", ".venv-asr", "bin", "python");
-const whisperEnabled = () => process.env.WHISPER_DISABLED !== "1" && existsSync(whisperPython());
+export const whisperEnabled = () => process.env.WHISPER_DISABLED !== "1" && existsSync(whisperPython());
 
 /** Run pipeline/transcribe.py (faster-whisper). Slow on CPU: allow up to 15 minutes. */
-function transcribe(input: string, out: string): Promise<void> {
+export function transcribe(input: string, out: string, timeoutMin = 15): Promise<void> {
   return new Promise((resolve, reject) => {
     const args = [path.join(/* turbopackIgnore: true */ process.cwd(), "pipeline", "transcribe.py"), input, "--out", out, "--model", process.env.WHISPER_MODEL ?? "small"];
     const c = spawn(whisperPython(), args);
     let err = "";
-    const timer = setTimeout(() => { c.kill("SIGKILL"); reject(new Error("transcription timed out")); }, 15 * 60_000);
+    const timer = setTimeout(() => { c.kill("SIGKILL"); reject(new Error("transcription timed out")); }, timeoutMin * 60_000);
     c.stderr.on("data", (d) => (err += d));
     c.on("error", (e) => { clearTimeout(timer); reject(e); });
     c.on("close", (code) => { clearTimeout(timer); code === 0 ? resolve() : reject(new Error(`transcribe.py exited ${code}: ${err.slice(-300)}`)); });
