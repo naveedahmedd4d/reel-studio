@@ -163,3 +163,19 @@ In the Render step, pick a track and a volume: the video is built with the music
 whenever someone speaks (sidechain ducking). Put royalty-free mp3, m4a or wav files in a `music/` folder inside `DATA_DIR` (or keep `PERSONAL/music.mp3`).
 Measured on a real clip: speech level unchanged, quiet gaps went from silence (-61 dB) to music about 20 dB below the speech. Only use music you have the rights to
 (YouTube's Audio Library is one safe source), because copyrighted songs trigger claims.
+
+## Cloud worker and file storage
+
+`npm run worker:once` claims queued jobs until the queue is empty (or `--max-jobs` / `--max-minutes` is hit), then exits.
+It only takes media jobs by default (`ingest_clips`, `align`, `build`, `preview`); `WORKER_JOB_TYPES` overrides that.
+The GitHub Actions workflow (`.github/workflows/worker.yml`) runs it on demand and needs a `DATABASE_URL` repository secret.
+
+A cloud runner has no copy of your files, so jobs go through `src/storage`:
+
+- `STORAGE_DRIVER` empty or `local`: files stay in `DATA_DIR` (the Mac default, nothing changes).
+- `STORAGE_DRIVER=dir` with `STORAGE_DIR=/some/folder`: a folder acts as the shared store (for testing, or a mounted drive).
+- R2 / Blob / S3 drivers are not built yet; asking for one fails loudly.
+
+Before a reel job the worker pulls `projects/<slug>/` (plus `characters.json` or the chosen music file when the job needs it)
+into `DATA_DIR`; after the job succeeds it pushes `projects/<slug>/` back. Only new, resized or newer files move, nothing is
+ever deleted on either side, and a failed job pushes nothing. Job code is unchanged: it still reads plain `DATA_DIR` paths.

@@ -1,18 +1,19 @@
 import { appendLog, claim, complete, deferForQuota, fail, setProgress, type Db } from "../jobs/queue";
 import { classifyError } from "../jobs/logic";
+import { dataDir } from "../analyze/run";
+import { withJobSync, type ObjectStore } from "../storage";
 import { handlers } from "./handlers";
 
 /** Claim and run one job. Returns the job's final status, or null when the queue is empty. */
-export async function runOnce(db: Db, workerId: string, types?: readonly string[]): Promise<string | null> {
+export async function runOnce(db: Db, workerId: string, types?: readonly string[], store: ObjectStore | null = null): Promise<string | null> {
   const job = await claim(db, workerId, types);
   if (!job) return null;
   const handler = handlers[job.type];
   try {
     if (!handler) throw new Error(`no handler for job type '${job.type}' yet`);
-    await handler(
-      { job, log: (line) => appendLog(db, job.id, line), progress: (f) => setProgress(db, job.id, f) },
-      db,
-    );
+    const ctx = { job, log: (line: string) => appendLog(db, job.id, line), progress: (f: number) => setProgress(db, job.id, f) };
+    // With a store (cloud worker) the job's files are pulled first and the results pushed after; without one, nothing changes.
+    await withJobSync(store, dataDir(), job.type, job.payload, () => handler(ctx, db), ctx.log);
     await complete(db, job.id);
     return "done";
   } catch (e) {

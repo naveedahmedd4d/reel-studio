@@ -2,10 +2,13 @@ import { JOB_TYPES, type JobType } from "../jobs/logic";
 
 /**
  * Jobs a cloud runner (GitHub Actions, a container) may claim. Left out on purpose:
- * - write_script: needs the Claude CLI, which only exists on the Mac;
- * - fetch_link, sync_source, download_*, viral_run: YouTube, Instagram and TikTok often block datacenter IPs.
+ * - write_script, voice_script: need the Claude CLI (and Whisper), which only exist on the Mac;
+ * - voice_reel: reads a talk's script saved on the Mac and is keyed by feed candidate, not by reel folder;
+ * - fetch_link, sync_source, download_*, viral_run: YouTube, Instagram and TikTok often block datacenter IPs;
+ * - analyze: needs Whisper, so opt in with WORKER_JOB_TYPES.
+ * Every type listed here must have a sync plan (src/storage/plan.ts), unless it touches no files.
  */
-export const CLOUD_SAFE_JOB_TYPES: readonly JobType[] = ["noop", "voice_script", "voice_reel", "ingest_clips", "align", "build", "preview"];
+export const CLOUD_SAFE_JOB_TYPES: readonly JobType[] = ["noop", "ingest_clips", "align", "build", "preview"];
 
 /** Parse a comma list such as "noop,align". Empty means no filter. An unknown name is an error, never ignored. */
 export function parseJobTypes(value: string | undefined): JobType[] | undefined {

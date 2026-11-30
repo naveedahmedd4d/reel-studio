@@ -9,6 +9,7 @@
 import { hostname } from "node:os";
 import { connect } from "../db/client";
 import { requeueStale } from "../jobs/queue";
+import { storeFromEnv } from "../storage";
 import { CLOUD_SAFE_JOB_TYPES, drainQueue, parseJobTypes } from "./drain-logic";
 import { runOnce } from "./run";
 
@@ -31,7 +32,9 @@ async function main() {
   console.log(`cloud worker ${workerId} claiming: ${types.join(", ")} (max ${maxJobs} jobs, ${maxMinutes} min)`);
   try {
     await requeueStale(db, STALE_AFTER_SEC);
-    const result = await drainQueue(() => runOnce(db, workerId, types), { maxJobs, deadlineMs: maxMinutes * 60_000 });
+    const store = storeFromEnv(process.env);
+    console.log(`file storage: ${store ? process.env.STORAGE_DRIVER : "local disk (DATA_DIR)"}`);
+    const result = await drainQueue(() => runOnce(db, workerId, types, store), { maxJobs, deadlineMs: maxMinutes * 60_000 });
     console.log(`drained: ${JSON.stringify(result)}`);
     if (result.failed > 0) process.exitCode = 1;
   } finally {
