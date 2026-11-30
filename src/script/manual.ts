@@ -1,4 +1,4 @@
-import { scriptSchema, type Script } from "../schemas";
+import { FORMATS, scriptSchema, type Script, type VideoFormat } from "../schemas";
 
 /** One problem in a hand-written script, with the line it is on (1-based). */
 export interface ManualScriptIssue {
@@ -40,7 +40,7 @@ en: Tomorrow? We have not even fixed the login bug!
 
 const HEADER = /^\[([^\]]+)\]\s*(?:\((.*)\))?\s*$/;
 const FIELD = /^(en|ur|roman|motion)\s*:\s*(.*)$/i;
-const META = /^(title|language)\s*:\s*(.*)$/i;
+const META = /^(title|language|format)\s*:\s*(.*)$/i;
 
 interface Block {
   line: number;
@@ -59,11 +59,13 @@ export function parseManualScript(text: string, ctx: ManualScriptContext): Scrip
   if (text.length > MANUAL_SCRIPT_MAX_CHARS) throw new Error(`the script is too long (over ${MANUAL_SCRIPT_MAX_CHARS} characters)`);
   const issues: ManualScriptIssue[] = [];
   const bad = (line: number, message: string) => issues.push({ line, message });
-  const known = new Map(Object.keys(ctx.characters).map((n) => [n.toLowerCase(), n]));
-  const names = Object.keys(ctx.characters).join(", ");
+  const everyone = [...new Set([...Object.keys(ctx.characters), "narrator"])]; // the narrator is a voice, not a character photo
+  const known = new Map(everyone.map((n) => [n.toLowerCase(), n]));
+  const names = everyone.join(", ");
 
   let title = "";
   let declared: "ur" | "en" | "mixed" | null = null;
+  let shape: VideoFormat | null = null;
   const blocks: Block[] = [];
   let current: Block | null = null;
   let lastField: keyof Block["fields"] | null = null;
@@ -79,8 +81,12 @@ export function parseManualScript(text: string, ctx: ManualScriptContext): Scrip
     const meta = !current && META.exec(trimmed);
     if (meta) {
       const value = (meta[2] ?? "").replace(/\s+#.*$/, "").trim();
-      if (meta[1]!.toLowerCase() === "title") title = value;
-      else if (value === "ur" || value === "en" || value === "mixed") declared = value;
+      const key = meta[1]!.toLowerCase();
+      if (key === "title") title = value;
+      else if (key === "format") {
+        const f = FORMATS.find((x) => x === value);
+        if (f) shape = f; else bad(n, `format must be ${FORMATS.join(" or ")}`);
+      } else if (value === "ur" || value === "en" || value === "mixed") declared = value;
       else bad(n, "language must be ur, en or mixed");
       return;
     }
@@ -141,6 +147,7 @@ export function parseManualScript(text: string, ctx: ManualScriptContext): Scrip
     schema: 1 as const,
     title: title || ctx.title,
     language,
+    ...(shape ? { format: shape } : {}),
     characters: speakers,
     lines,
     clips: lines.map((l, i) => {
@@ -157,7 +164,7 @@ const flat = (s: string): string => s.replace(/\s*\n\s*/g, " ").trim();
 
 /** Write a script as editable text in the same format `parseManualScript` reads. */
 export function formatManualScript(script: Script): string {
-  const out = [`title: ${flat(script.title)}`, `language: ${script.language}`, ""];
+  const out = [`title: ${flat(script.title)}`, `language: ${script.language}`, ...(script.format ? [`format: ${script.format}`] : []), ""];
   for (const l of script.lines) {
     out.push(l.motion ? `[${l.character}] (${flat(l.motion)})` : `[${l.character}]`);
     if (l.text.ur) out.push(`ur: ${flat(l.text.ur)}`);

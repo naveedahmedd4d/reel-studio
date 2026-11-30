@@ -1,4 +1,4 @@
-import { MAX_SPEED, timelineSchema, type Timeline } from "../schemas";
+import { MAX_SPEED, timelineSchema, type Timeline, type VideoFormat } from "../schemas";
 import type { Beat } from "../schemas/beats";
 
 export interface SlotInput {
@@ -18,6 +18,7 @@ export interface AlignInput {
   durationSec: number;
   lang: "ur" | "en";
   audioSource: "clip_voice" | "tts" | "original";
+  format?: VideoFormat;
   maxSpeed?: number;
   tailPad?: number;
   /** Keep playing a clip after its last word until the next clip starts (default true). Off = freeze right after the speech. */
@@ -119,7 +120,7 @@ export function alignClips(input: AlignInput): { timeline: Timeline; report: Non
 
   const frozenSec = ms(pieces.filter((p) => p.kind === "silent").reduce((a, p) => a + (p.srcEnd - p.srcStart), 0));
   const timeline = timelineSchema.parse({
-    schema: 1, lang: input.lang, durationSec: input.durationSec, audioSource: input.audioSource, pieces, captions, report,
+    schema: 1, lang: input.lang, durationSec: input.durationSec, audioSource: input.audioSource, ...(input.format ? { format: input.format } : {}), pieces, captions, report,
   });
   return { timeline, report, frozenSec };
 }

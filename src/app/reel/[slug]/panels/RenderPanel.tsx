@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { VideoFormat } from "../../../../schemas";
 import { Renders, type RenderInfo } from "../Renders";
 
 interface Timeline { lang: string; durationSec: number; pieces: number; captions: number }
@@ -11,12 +12,13 @@ interface Props {
   clipsReady: boolean;
   timelines: Timeline[];
   renders: RenderInfo[];
+  format?: VideoFormat;
   isActive: (type: string) => boolean;
   onStart: (body: Record<string, unknown>) => void;
 }
 
 /** Step 4: align (automatic), preview, build, watch and download. */
-export function RenderPanel({ music, hasTimeline, clipsReady, timelines, renders, isActive, onStart }: Props) {
+export function RenderPanel({ music, hasTimeline, clipsReady, timelines, renders, format, isActive, onStart }: Props) {
   const [track, setTrack] = useState("");
   const [volume, setVolume] = useState(0.2);
   const withMusic = track ? { music: track, musicVolume: volume } : {};
@@ -45,7 +47,7 @@ export function RenderPanel({ music, hasTimeline, clipsReady, timelines, renders
         <button className="btn btn-primary" disabled={!hasTimeline || isActive("build")} onClick={() => onStart({ type: "build", ...withMusic })}>{isActive("build") ? "Building…" : "Build final"}</button>
       </div>
       <h3 className="sub">Videos</h3>
-      <Renders renders={renders} />
+      <Renders renders={renders} format={format} />
     </div>
   );
 }

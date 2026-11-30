@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { language, lineLanguage, relativeKey } from "./common";
+import { language, lineLanguage, relativeKey, videoFormat } from "./common";
 
 const text = z
   .object({ en: z.string().min(1), ur: z.string().min(1), roman: z.string().min(1) })
@@ -27,6 +27,8 @@ export const scriptSchema = z
     schema: z.literal(1),
     title: z.string().min(1),
     language,
+    /** Picture shape. Missing means 9:16. */
+    format: videoFormat.optional(),
     characters: z.array(z.string().min(1)).min(1),
     lines: z.array(line).min(1),
     clips: z.array(clip),

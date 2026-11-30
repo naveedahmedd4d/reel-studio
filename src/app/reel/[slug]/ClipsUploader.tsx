@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { autoAssign, reassign, uploadName, type Assignment } from "../../../clips/assign";
 import { postJson, uploadFile } from "../../../lib/client";
+import type { VideoFormat } from "../../../schemas";
 
 const WARN: Record<string, string> = {
   wrong_shape: "Not 9:16", no_audio: "No audio", no_speech: "No speech heard", too_short: "Under 1 second", unreadable: "Not readable",
@@ -16,7 +17,7 @@ export interface ClipInfo { slot: string; status: string; warnings: string[] }
  * Pick or drop the clips you made, whatever they are called. Each one is matched to a scene (by its name when it says which,
  * otherwise in the order the clips were made), you check the previews and fix any match, then they upload under the right names.
  */
-export function ClipsUploader({ slug, clips, labels = {}, disabled, onQueued }: { slug: string; clips: ClipInfo[]; labels?: Record<string, string>; disabled: boolean; onQueued: () => void }) {
+export function ClipsUploader({ slug, clips, labels = {}, format, disabled, onQueued }: { slug: string; clips: ClipInfo[]; labels?: Record<string, string>; format?: VideoFormat; disabled: boolean; onQueued: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
@@ -93,7 +94,7 @@ export function ClipsUploader({ slug, clips, labels = {}, disabled, onQueued }: 
             <tbody>
               {plan.map((a, i) => (
                 <tr key={`${a.file.name}-${i}`}>
-                  <td><video src={urls[i]} muted playsInline preload="metadata" controls className="assign-video" aria-label={`Preview of ${a.file.name}`} /></td>
+                  <td><video src={urls[i]} muted playsInline preload="metadata" controls className={`assign-video ${format === "16:9" ? "assign-video-wide" : ""}`} aria-label={`Preview of ${a.file.name}`} /></td>
                   <td>{a.file.name}<br /><small>{mb(files[i]?.size ?? 0)}</small>{progress[i] !== undefined && <span className="progress progress-sm"><span style={{ transform: `scaleX(${progress[i]})` }} /></span>}</td>
                   <td>
                     <select aria-label={`Scene for ${a.file.name}`} value={a.slot ?? ""} disabled={uploading} onChange={(e) => setPlan((p) => reassign(p, i, e.target.value || null))}>

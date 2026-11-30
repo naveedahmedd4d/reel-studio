@@ -2,9 +2,11 @@
 
 import { useRef, useState } from "react";
 import type { ClipSite } from "../../../lib/clip-site";
+import { settingsForFormat } from "../../../format";
+import type { VideoFormat } from "../../../schemas";
 import type { ClipCard } from "../../../script/cards";
 
-interface Props { cards: ClipCard[]; site: ClipSite; allText: string }
+interface Props { cards: ClipCard[]; site: ClipSite; allText: string; format?: VideoFormat }
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -50,7 +52,7 @@ function CopyButton({ text, label, className = "btn btn-sm", selectId }: { text:
 }
 
 /** One card per clip: what to paste, which pictures to upload (in order), and what to name the file. */
-export function ClipCards({ cards, site, allText }: Props) {
+export function ClipCards({ cards, site, allText, format }: Props) {
   return (
     <section aria-labelledby="prompts-h">
       <h3 id="prompts-h" className="sub">1. Make each clip on the site</h3>
@@ -66,7 +68,7 @@ export function ClipCards({ cards, site, allText }: Props) {
             </ul>
           )}
           <ul className="checks">
-            {site.settings.map((s) => (
+            {settingsForFormat(site.settings, format).map((s) => (
               <li key={s.label}><label><input type="checkbox" /> <span>{s.label}: <strong>{s.value}</strong></span></label></li>
             ))}
           </ul>

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { audioSource, lineLanguage, seconds } from "./common";
+import { audioSource, lineLanguage, relativeKey, seconds, videoFormat } from "./common";
 
 export const MAX_SPEED = 1.3;
 
@@ -16,9 +16,20 @@ export const piece = z
     srcEnd: seconds,
     at: seconds,
     speed: z.number().min(0.5).max(MAX_SPEED).default(1),
+    /** How loud the clip's own sound is (0 to 1, default 1). Lowered under a narrator so the voice stays clear. */
+    gain: z.number().min(0).max(1).optional(),
   })
   .refine((p) => p.srcEnd > p.srcStart, "srcEnd must be after srcStart")
   .refine((p) => p.kind !== "clip" || !!p.clipSlot, "clip pieces need a clipSlot");
+
+/** A voice laid over the picture from outside the clips (a narrator), starting at `at` seconds on the output timeline. */
+export const voiceover = z.object({
+  id: z.string().min(1),
+  key: relativeKey,
+  at: seconds,
+  durationSec: seconds,
+  gain: z.number().min(0).max(2).default(1),
+});
 
 export const caption = z
   .object({ start: seconds, end: seconds, text: z.string().min(1), language: lineLanguage.optional() })
@@ -43,7 +54,10 @@ export const timelineSchema = z.object({
   lang: lineLanguage,
   durationSec: seconds,
   audioSource,
+  /** Picture shape. Missing means 9:16, so timelines made before this existed still build as before. */
+  format: videoFormat.optional(),
   pieces: z.array(piece),
+  voiceovers: z.array(voiceover).optional(),
   captions: z.array(caption),
   report: z.array(alignReportEntry).optional(),
 });

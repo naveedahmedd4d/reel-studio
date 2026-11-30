@@ -1,4 +1,4 @@
-import type { Script } from "../schemas";
+import type { Script, VideoFormat } from "../schemas";
 
 /** What to set on the video site before pressing Generate. */
 export const CLIP_SETTINGS = [
@@ -27,7 +27,19 @@ export interface ClipCard {
  * The text to paste into the site. It makes sure the prompt names the attached pictures (@image1...),
  * contains the exact spoken words (Urdu script plus Roman Urdu, or English), and says vertical 9:16.
  */
-export function promptForCopy(prompt: string | undefined, line: Pick<Line, "language" | "text" | "motion">, refCount: number): string {
+/** A narrated scene is only picture and ambient sound: no one speaks, so none of the narrator's words go in the prompt. */
+function narratedScenePrompt(prompt: string | undefined, motion: string | undefined, format?: VideoFormat): string {
+  let p = prompt?.trim() || `A cinematic scene. ${motion ?? ""}`.trim();
+  if (!/no one speaks/i.test(p)) p += " No one speaks. No text, no subtitles, no music.";
+  if (format === "16:9") {
+    p = p.replace(/vertical\s*9:16/gi, "horizontal 16:9").replace(/\b9:16\b/g, "16:9");
+    if (!/16:9/.test(p)) p += " Horizontal 16:9.";
+  } else if (!/9:16/.test(p)) p += " Vertical 9:16.";
+  return p.replace(/\s+/g, " ").trim();
+}
+
+export function promptForCopy(prompt: string | undefined, line: Pick<Line, "language" | "text" | "motion">, refCount: number, format?: VideoFormat, opts: { narrator?: boolean } = {}): string {
+  if (opts.narrator) return narratedScenePrompt(prompt, line.motion, format);
   let p = prompt?.trim() ||
     `Animate this cartoon character. ${line.motion ?? ""} The character is talking. Keep the face, outfit and background identical to the image. No text, no subtitles, no music.`.replace(/\s+/g, " ");
   if (refCount > 0 && !/@image1/i.test(p)) p = `Use @image1 as the character's face and outfit. ${p}`;
@@ -38,7 +50,10 @@ export function promptForCopy(prompt: string | undefined, line: Pick<Line, "lang
   } else if (en && !p.includes(en)) {
     p += ` The character says: "${en}".`;
   }
-  if (!/9:16/.test(p)) p += " Vertical 9:16.";
+  if (format === "16:9") {
+    p = p.replace(/vertical\s*9:16/gi, "horizontal 16:9").replace(/\b9:16\b/g, "16:9");
+    if (!/16:9/.test(p)) p += " Horizontal 16:9.";
+  } else if (!/9:16/.test(p)) p += " Vertical 9:16.";
   return p.replace(/\s+/g, " ").trim();
 }
 
@@ -54,7 +69,7 @@ export function clipCards(
     return {
       slot: c.slot, saveAs: `${c.slot}.mp4`, character: line?.character ?? "", language: line?.language ?? "ur",
       line: line?.text ?? {}, motion: line?.motion ?? "",
-      prompt: line ? promptForCopy(c.prompt, line, refs.length) : (c.prompt ?? ""),
+      prompt: line ? promptForCopy(c.prompt, line, refs.length, script.format, { narrator: line.character === "narrator" }) : (c.prompt ?? ""),
       references: refs, status: opts.status[c.slot] ?? "missing",
     };
   });

@@ -71,7 +71,8 @@ export function makeBuild(quality: Quality) {
       writeFileSync(path.join(outDir, srtName), captionsToSrt(timeline.captions));
       const musicFile = music ? safeResolve(dataDir(), music) : undefined;
       if (musicFile && !existsSync(musicFile)) throw new Error(`music file not found: ${music}`);
-      const graph = buildGraph(timeline, files, quality, srtName, musicFile ? { file: musicFile, volume: musicVolume } : undefined);
+      const voiceFiles = Object.fromEntries((timeline.voiceovers ?? []).map((v) => [v.key, safeResolve(dataDir(), v.key)]));
+      const graph = buildGraph(timeline, files, quality, srtName, musicFile ? { file: musicFile, volume: musicVolume } : undefined, voiceFiles);
       const outName = `${quality}-${tag}.mp4`;
       const args = [
         ...graph.inputs.flatMap((f, i) => { if (!existsSync(f)) throw new Error(`file missing: ${f}`); return i === graph.musicIndex ? ["-stream_loop", "-1", "-i", f] : ["-i", f]; }),

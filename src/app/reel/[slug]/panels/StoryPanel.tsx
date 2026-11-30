@@ -33,6 +33,8 @@ export function StoryPanel({ slug, characters, extracting, writing, lastExtract,
   const [chosen, setChosen] = useState<string[]>(characters.slice(0, 2).map((c) => c.name));
   const [level, setLevel] = useState<(typeof LEVELS)[number]["id"]>("medium");
   const [lines, setLines] = useState(10);
+  const [shape, setShape] = useState<"9:16" | "16:9">("9:16");
+  const [narrator, setNarrator] = useState(false);
   const [error, setError] = useState("");
   const was = useRef({ extracting: false, writing: false });
 
@@ -85,12 +87,23 @@ export function StoryPanel({ slug, characters, extracting, writing, lastExtract,
                 {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
               </select>
             </label>
+            <label className="check">
+              <input type="checkbox" checked={narrator} onChange={(e) => setNarrator(e.target.checked)} disabled={busy} />
+              <span>Add a narrator (a voice that tells the story over the scenes)</span>
+            </label>
+            <label className="field">
+              <span>Video shape</span>
+              <select value={shape} onChange={(e) => setShape(e.target.value as typeof shape)} disabled={busy}>
+                <option value="9:16">Tall 9:16 (reels, shorts)</option>
+                <option value="16:9">Wide 16:9 (YouTube, long stories)</option>
+              </select>
+            </label>
             <label className="field">
               <span>About how many lines</span>
               <input type="number" min={4} max={40} value={lines} onChange={(e) => setLines(Number(e.target.value))} disabled={busy} />
             </label>
             <button className="btn btn-primary" disabled={busy || chosen.length === 0}
-              onClick={() => onStart({ type: "write_story", characters: chosen, changeLevel: level, lineCount })}>
+              onClick={() => onStart({ type: "write_story", characters: chosen, changeLevel: level, lineCount, format: shape, ...(narrator ? { narrator: true } : {}) })}>
               {writing ? "Writing…" : "Write the script from this story"}
             </button>
             {chosen.length === 0 && <small>Pick at least one character.</small>}

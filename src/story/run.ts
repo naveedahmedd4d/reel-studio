@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { dataDir } from "../analyze/run";
-import { getReelBySlug } from "../db/queries";
+import { getReelBySlug, latestJson } from "../db/queries";
+import * as t from "../db/schema";
 import type { Db } from "../jobs/queue";
 import { llm } from "../llm";
+import { scriptSchema, type VideoFormat } from "../schemas";
 import { scriptForCast } from "../script/cast";
 import { enforceOriginality } from "../script/originality";
 import { saveScript } from "../script/save";
@@ -39,15 +41,18 @@ export async function extractStory({ job, log }: JobContext, db: Db): Promise<vo
  * and rewrite the ones that are too close. The result is saved as the reel's next script version.
  */
 export async function writeStory({ job, log, progress }: JobContext, db: Db): Promise<void> {
-  const { reelSlug, characters, changeLevel, lineCount } = job.payload as { reelSlug: string; characters?: string[]; changeLevel?: ChangeLevel; lineCount?: number };
+  const { reelSlug, characters, changeLevel, lineCount, format, narrator } = job.payload as { reelSlug: string; characters?: string[]; changeLevel?: ChangeLevel; lineCount?: number; format?: VideoFormat; narrator?: boolean };
   const reel = await getReelBySlug(db, reelSlug);
   const outline = readOutline(dataDir(), reelSlug);
   if (!outline) throw new Error("make the story outline first");
   const book = JSON.parse(readFileSync(path.join(dataDir(), "characters.json"), "utf8")) as Record<string, { pronoun?: string }>;
   const chars = characters ?? Object.keys(book);
   const pronouns = Object.fromEntries(chars.flatMap((c) => (book[c]?.pronoun ? [[c, book[c]!.pronoun!]] : [])));
-  const prompt = buildStoryScriptPrompt({ outline, characters: chars, pronouns, language: reel.language as "ur" | "en" | "mixed", changeLevel: changeLevel ?? "medium", lineCount: lineCount ?? 10 });
-  const schema = scriptForCast(chars);
+  // The picture shape: what you chose now, else what the reel already had, else the default (9:16).
+  const before = scriptSchema.safeParse(await latestJson(db, t.scripts, reel.id));
+  const shape: VideoFormat | undefined = format ?? (before.success ? before.data.format : undefined);
+  const prompt = buildStoryScriptPrompt({ outline, characters: chars, pronouns, ...(shape ? { format: shape } : {}), ...(narrator ? { narrator } : {}), language: reel.language as "ur" | "en" | "mixed", changeLevel: changeLevel ?? "medium", lineCount: lineCount ?? 10 });
+  const schema = scriptForCast(narrator ? [...chars, "narrator"] : chars);
 
   await log(`writing ${lineCount ?? 10} lines (${changeLevel ?? "medium"} change)`);
   const first = await llm({ task: "write_story", prompt, schema });
@@ -56,6 +61,6 @@ export async function writeStory({ job, log, progress }: JobContext, db: Db): Pr
     first, original: readTranscript(dataDir(), reelSlug).text, log, threshold: STORY_THRESHOLD, maxRewrites: 2,
     regenerate: (ids) => llm({ task: "write_story", schema, prompt: `${prompt}\n\nYour earlier draft stayed too close to the source in lines ${ids.join(", ")}. Rewrite the whole script with completely different wording and details for those lines.` }),
   });
-  const version = await saveScript(db, reel.id, script);
+  const version = await saveScript(db, reel.id, shape ? { ...script, format: shape } : script);
   await log(`script v${version} saved: ${script.lines.length} lines, ${script.clips.length} clips`);
 }

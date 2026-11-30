@@ -1,16 +1,19 @@
-import type { Timeline } from "../schemas";
+import { outputSize } from "../format";
+import type { Timeline, VideoFormat } from "../schemas";
 
 type Piece = Timeline["pieces"][number];
 export type Quality = "final" | "preview";
 
-const SIZE: Record<Quality, [number, number]> = { final: [1080, 1920], preview: [540, 960] };
 const FPS = 30;
 const FADE_IN = 0.3;
 const FADE_OUT = 0.5;
 const HOLD_BACK = 0.04; // a frame or so before the end, so the held frame really exists
 /** Gold captions, bottom centre. FontSize is relative to libass's 288 px script height, as in reelgen.py. */
-export const CAPTION_STYLE =
-  `FontName=${process.env.CAPTION_FONT ?? "Helvetica Neue"},Bold=1,FontSize=11,PrimaryColour=&H003DC8FF,OutlineColour=&H90000000,BorderStyle=1,Outline=1.6,Shadow=1.2,Alignment=2,MarginL=40,MarginR=40,MarginV=45`;
+const captionStyle = (marginSide: number, marginV: number): string =>
+  `FontName=${process.env.CAPTION_FONT ?? "Helvetica Neue"},Bold=1,FontSize=11,PrimaryColour=&H003DC8FF,OutlineColour=&H90000000,BorderStyle=1,Outline=1.6,Shadow=1.2,Alignment=2,MarginL=${marginSide},MarginR=${marginSide},MarginV=${marginV}`;
+export const CAPTION_STYLE = captionStyle(40, 45);
+/** Wide videos are shorter, so the captions sit closer to the bottom edge and have wider side margins. */
+export const captionStyleFor = (format: VideoFormat | undefined): string => (format === "16:9" ? captionStyle(60, 22) : CAPTION_STYLE);
 
 const n = (x: number) => String(Math.round(x * 1000) / 1000);
 
@@ -50,8 +53,10 @@ export function buildGraph(
   quality: Quality,
   subtitlesFile?: string,
   music?: MusicOption,
+  /** Narrator voice files: the voice-over's `key` -> the file on disk. */
+  voiceFiles?: Record<string, string>,
 ): { inputs: string[]; filter: string; durationSec: number; musicIndex?: number } {
-  const [w, h] = SIZE[quality];
+  const [w, h] = outputSize(t.format, quality);
   const fit = `scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},setsar=1,format=yuv420p`;
   const inputs: string[] = [];
   const parts: string[] = [];
@@ -69,10 +74,11 @@ export function buildGraph(
     const d = frames / FPS; // exact whole frames: audio and video of every piece have the same length
     if (p.kind === "clip") {
       const tempo = p.speed === 1 ? "" : `,atempo=${n(p.speed)}`;
+      const level = p.gain === undefined || p.gain === 1 ? "" : `,volume=${n(p.gain)}`; // the clip's own sound, lowered under a narrator
       const pts = p.speed === 1 ? "PTS-STARTPTS" : `(PTS-STARTPTS)/${n(p.speed)}`;
       parts.push(
         `[${i}:v]trim=start=${n(p.srcStart)}:end=${n(p.srcEnd)},setpts=${pts},fps=${FPS},tpad=stop_mode=clone:stop_duration=0.5,trim=end_frame=${frames},setpts=PTS-STARTPTS,${fit}[v${i}]`,
-        `[${i}:a]atrim=start=${n(p.srcStart)}:end=${n(p.srcEnd)},asetpts=PTS-STARTPTS${tempo},aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=0:${n(d)},asetpts=PTS-STARTPTS[a${i}]`,
+        `[${i}:a]atrim=start=${n(p.srcStart)}:end=${n(p.srcEnd)},asetpts=PTS-STARTPTS${tempo}${level},aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad,atrim=0:${n(d)},asetpts=PTS-STARTPTS[a${i}]`,
       );
     } else {
       const at = freezeTime(t, p);
@@ -86,10 +92,27 @@ export function buildGraph(
 
   const join = t.pieces.map((_, i) => `[v${i}][a${i}]`).join("");
   parts.push(`${join}concat=n=${t.pieces.length}:v=1:a=1[vc][ac]`);
-  const subs = subtitlesFile && t.captions.length ? `subtitles=${subtitlesFile}:force_style='${CAPTION_STYLE}',` : "";
+
+  // Narrator voices: each starts at its place on the timeline and is laid over the clips' sound. Music then ducks under both.
+  const voices = t.voiceovers ?? [];
+  let bus = "ac";
+  if (voices.length) {
+    voices.forEach((vo, k) => {
+      const file = voiceFiles?.[vo.key];
+      if (!file) throw new Error(`no voice file for ${vo.key}`);
+      const vi = inputs.length;
+      inputs.push(file);
+      const delay = Math.round(vo.at * 1000);
+      const gain = vo.gain === 1 ? "" : `,volume=${n(vo.gain)}`;
+      parts.push(`[${vi}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo${gain},adelay=${delay}|${delay},apad,atrim=0:${n(total)},asetpts=PTS-STARTPTS[vo${k}]`);
+    });
+    parts.push(`[ac]${voices.map((_, k) => `[vo${k}]`).join("")}amix=inputs=${voices.length + 1}:duration=first:normalize=0[acv]`);
+    bus = "acv";
+  }
+  const subs = subtitlesFile && t.captions.length ? `subtitles=${subtitlesFile}:force_style='${captionStyleFor(t.format)}',` : "";
   parts.push(`[vc]${subs}fade=t=in:st=0:d=${FADE_IN},fade=t=out:st=${n(Math.max(0, total - FADE_OUT))}:d=${FADE_OUT}[v]`);
   if (!music) {
-    parts.push(`[ac]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`);
+    parts.push(`[${bus}]loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`);
     return { inputs, filter: parts.join(";"), durationSec: total };
   }
   // Background music: looped, quiet, faded, and pushed down further (ducked) whenever the speech is there.
@@ -97,7 +120,7 @@ export function buildGraph(
   inputs.push(music.file);
   const vol = Math.min(MUSIC_MAX, Math.max(MUSIC_MIN, music.volume ?? MUSIC_DEFAULT));
   parts.push(
-    `[ac]asplit=2[sp][sc]`,
+    `[${bus}]asplit=2[sp][sc]`,
     `[${musicIndex}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=${n(vol)},afade=t=in:st=0:d=1.5,atrim=0:${n(total)},afade=t=out:st=${n(Math.max(0, total - 2))}:d=2,asetpts=PTS-STARTPTS[mu]`,
     `[mu][sc]sidechaincompress=threshold=0.02:ratio=10:attack=30:release=500[duck]`,
     `[sp][duck]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`,

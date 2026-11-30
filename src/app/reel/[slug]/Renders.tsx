@@ -1,10 +1,12 @@
+import type { VideoFormat } from "../../../schemas";
+
 export interface RenderInfo { key: string; kind: string; lang: string | null }
 
 /** Latest video per kind, with a player and a download link. */
-export function Renders({ renders }: { renders: RenderInfo[] }) {
+export function Renders({ renders, format }: { renders: RenderInfo[]; format?: VideoFormat }) {
   if (renders.length === 0) return <p className="empty">Nothing rendered yet.</p>;
   return (
-    <div className="players">
+    <div className={`players ${format === "16:9" ? "players-wide" : ""}`}>
       {renders.map((r) => (
         <figure key={r.key} className="player">
           <video controls preload="metadata" src={`/api/files/${r.key}`} playsInline />

@@ -54,7 +54,7 @@ export function ManualScript({ slug, startOpen = false, onSaved }: Props) {
       {open && (
         <div className="manual-body">
           <p className="hint">
-            Start each speaker with <code>[name]</code>, then add <code>en:</code>, <code>ur:</code> and <code>roman:</code> lines (Urdu needs Roman Urdu for captions).
+            Start each speaker with <code>[name]</code>, then add <code>en:</code>, <code>ur:</code> and <code>roman:</code> lines (Urdu needs Roman Urdu for captions). Add a line <code>format: 16:9</code> at the top for a wide video (the default is tall 9:16). A speaker called <code>[narrator]</code> is a voice over the scene with no one on screen speaking.
             {data && data.characters.length > 0 && <> Characters you can use: <strong>{data.characters.join(", ")}</strong>.</>}
           </p>
           <label className="field">

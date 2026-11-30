@@ -13,3 +13,8 @@ export const relativeKey = z
   .refine((k) => !k.split(/[\\/]/).includes(".."), "must not contain '..'");
 
 export const audioSource = z.enum(["clip_voice", "tts", "original"]);
+
+/** The picture shape of a reel: tall for phones, wide for YouTube and long stories. */
+export const FORMATS = ["9:16", "16:9"] as const;
+export const videoFormat = z.enum(FORMATS);
+export type VideoFormat = z.infer<typeof videoFormat>;

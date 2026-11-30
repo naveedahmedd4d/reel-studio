@@ -1,3 +1,6 @@
+import { aspectOf } from "../format";
+import type { VideoFormat } from "../schemas";
+
 export interface Probe { width: number; height: number; durationSec: number; hasAudio: boolean }
 
 /** `G1.mp4`, `scene03.mp4`, `Scene 7 final.mp4`, `clip_2.mp4`, `04.mp4` -> `G1`, `G3`, `G7`, `G2`, `G4`. */
@@ -22,9 +25,9 @@ export function parseProbe(stderr: string): Probe {
 }
 
 /** Problems worth showing the user before aligning. Codes are stable, the UI words them. */
-export function clipWarnings(p: Probe, chunks: [number, number][]): string[] {
+export function clipWarnings(p: Probe, chunks: [number, number][], format?: VideoFormat): string[] {
   const w: string[] = [];
-  if (Math.abs(p.width / p.height - 9 / 16) > 0.03) w.push("wrong_shape");
+  if (Math.abs(p.width / p.height / aspectOf(format) - 1) > 0.05) w.push("wrong_shape");
   if (!p.hasAudio) w.push("no_audio");
   else if (chunks.length === 0) w.push("no_speech");
   if (p.durationSec < 1) w.push("too_short");

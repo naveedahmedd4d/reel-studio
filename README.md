@@ -239,3 +239,29 @@ When the clips are ready, drop them in the upload box with **any file names**. E
 which scene (`G3`, `scene03`, `04`), otherwise in the order the clips were made. You see a preview of every clip, change any match, and only
 then do they upload, renamed for their scenes. A scene that already has a clip is replaced only if you choose it. The clip check then runs
 (9:16 shape, audio, speech) and, when every scene has a clip, the reel is aligned.
+
+## Wide (16:9) videos and clips with no original video
+
+A script has an optional `format`: `9:16` (tall, the default) or `16:9` (wide, for YouTube and long stories). Choose it in "Write from the story"
+or with a `format: 16:9` line in a script you write. It sets the shape asked for in the clip prompts and the aspect-ratio line shown for
+your video site, the shape the clip check expects, the size of the preview (960x540) and the final video (1920x1080), the caption margins
+and the player on the page. Older scripts and timelines have no format and build as 9:16, exactly as before.
+
+When a reel has no original video (a script you wrote, or a story), `align` places the clips one after another in script order: each spoken
+clip is trimmed to its words with a short lead-in and tail, and the captions sit on the words.
+
+## Narrator
+
+A script line spoken by `narrator` is a voice over the picture: no one on screen speaks it. Write `[narrator]` in a script you type, or tick
+"Add a narrator" in "Write from the story". The clip prompt for a narrated scene describes only the scene ("No one speaks"), so make that
+clip as picture and ambient sound.
+
+On the reel page, "Narrator voice" lists the narrator's lines. **Make the voice** (job `narrate`) turns each into an mp3 with Microsoft's
+edge-tts through `pipeline/tts.py` (free, no key, needs internet; Urdu is read from the Urdu script, never from Roman Urdu), and you can listen to
+each line. A voice is made again only when its words or voice setting changed. Choose the voice under `"narrator"` in `characters.json`
+(`voices.en` / `voices.ur` with `voice`, `rate` such as `-5%`, `pitch` such as `+0Hz`); the defaults are `en-US-AndrewNeural` and `ur-PK-AsadNeural`.
+
+The voices must exist before the clips are aligned, so after the last clip is uploaded the reel waits for them, and align runs by itself once they are made.
+A narrated scene lasts as long as its narration (with a short lead-in and pause). A longer clip is cut; a shorter one is slowed down, never below 0.7x,
+and its last frame is held for the rest. The clip's own sound stays at 30%, or 10% if it has speech of its own (the report says
+`clip_has_speech_under_narration`), and background music ducks under the narrator as it does under speech.

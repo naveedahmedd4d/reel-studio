@@ -1,4 +1,5 @@
 import { LANG_RULES } from "../script/prompt";
+import type { VideoFormat } from "../schemas";
 import { formatOutline, type Outline } from "./outline";
 
 export const CHANGE_LEVELS = ["light", "medium", "heavy"] as const;
@@ -18,6 +19,10 @@ export interface StoryPromptInput {
   lineCount: number;
   /** Optional pronoun per character ("He" / "She"), from characters.json, so roles are cast sensibly. */
   pronouns?: Record<string, string>;
+  /** The picture shape the video prompts are written for. Default 9:16. */
+  format?: VideoFormat;
+  /** Add a narrator who speaks over scenes with no one on screen talking. */
+  narrator?: boolean;
 }
 
 /**
@@ -37,11 +42,11 @@ How far to change it: ${LEVEL_RULES[i.changeLevel]}
 Rules:
 - Write about ${i.lineCount} lines in all, one speaker per line, in story order. Use only the characters listed above.
 - Keep each character's gender (shown in brackets). Do not give a part that is clearly for a woman to a male character, or the other way round: if the story needs such a person, mention them in someone else's line instead of casting them.
-- Write everything in your own new words. Do not reuse phrases from the outline's source.
+${i.narrator ? "- Include a narrator, the character `narrator`, who tells the story between scenes. A narrator line is spoken over the picture while no one on screen speaks: its `motion` describes the scene shown, and its video `prompt` describes only that scene. Use about a third of the lines for the narrator.\n" : ""}- Write everything in your own new words. Do not reuse phrases from the outline's source.
 - ${LANG_RULES[i.language]}
 - Keep each line short enough to say in 5 to 10 seconds (about 8 to 25 words).
 - For each line add a one-sentence \`motion\` describing what the character does while speaking.
-- Create one clip per line: slot "G1", "G2"... with \`lineIds\` pointing at that line, a \`prompt\` for the video model, and \`references\` ([] if unsure).
+- Create one clip per line: slot "G1", "G2"... with \`lineIds\` pointing at that line, a \`prompt\` for the video model (${i.format === "16:9" ? "a horizontal 16:9 shot" : "a vertical 9:16 shot"}), and \`references\` ([] if unsure).
 
 Reply with ONLY this JSON, no commentary:
 {

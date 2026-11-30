@@ -3,8 +3,10 @@ import path from "node:path";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../../../../../db/client";
-import { getReelBySlug } from "../../../../../db/queries";
-import { jobs } from "../../../../../db/schema";
+import { getReelBySlug, latestJson } from "../../../../../db/queries";
+import { jobs, scripts } from "../../../../../db/schema";
+import { narratorLines } from "../../../../../narration/lines";
+import { scriptSchema } from "../../../../../schemas";
 import { dataDir, handle, slugParam } from "../../../../../lib/api";
 import { enqueue } from "../../../../../jobs/queue";
 import { HttpError } from "../../../../../lib/security";
@@ -26,11 +28,14 @@ const body = z.discriminatedUnion("type", [
   z.object({ type: z.literal("analyze") }),
   z.object({ type: z.literal("fetch_transcript"), url: z.string().max(500) }),
   z.object({ type: z.literal("extract_story") }),
+  z.object({ type: z.literal("narrate") }),
   z.object({
     type: z.literal("write_story"),
     characters: z.array(z.string().min(1)).min(1).optional(),
     changeLevel: z.enum(["light", "medium", "heavy"]).default("medium"),
     lineCount: z.number().int().min(4).max(40).default(10),
+    format: z.enum(["9:16", "16:9"]).optional(),
+    narrator: z.boolean().optional(),
   }),
   z.object({ type: z.literal("write_script"), characters: z.array(z.string().min(1)).min(1).optional() }),
   z.object({ type: z.literal("ingest_clips") }),
@@ -69,6 +74,10 @@ export function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
       const clean = normalizeYoutubeUrl(String(payload.url));
       if (!clean) throw new HttpError(400, "paste the link of one YouTube video (youtube.com or youtu.be)");
       payload.url = clean;
+    }
+    if (type === "narrate") {
+      const script = scriptSchema.safeParse(await latestJson(db, scripts, reel.id));
+      if (!script.success || narratorLines(script.data).length === 0) throw new HttpError(400, "the script has no narrator lines");
     }
     if (type === "extract_story" && !readTranscript(dataDir(), slug).text) throw new HttpError(400, "add the story text first");
     if (type === "write_story" && !readOutline(dataDir(), slug)) throw new HttpError(400, "make the story outline first");

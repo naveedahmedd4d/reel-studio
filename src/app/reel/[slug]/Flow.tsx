@@ -14,6 +14,7 @@ import { Stage } from "./Stage";
 import { AnalyzePanel } from "./panels/AnalyzePanel";
 import { ClipsPanel } from "./panels/ClipsPanel";
 import { ManualScript } from "./panels/ManualScript";
+import { NarrationPanel } from "./panels/NarrationPanel";
 import { StoryPanel } from "./panels/StoryPanel";
 import { TranscriptPanel } from "./panels/TranscriptPanel";
 import { RenderPanel } from "./panels/RenderPanel";
@@ -106,11 +107,12 @@ export function Flow(p: Props) {
 
       <Stage id="clips" number={3} title="Make the clips" hint={STEPS[2].hint} status={status.clips} open={!!open.clips} onToggle={() => toggle("clips")}
         summary={`${clipsReady} of ${clipsTotal} clips ready`}>
-        <ClipsPanel slug={p.slug} cards={p.cards} site={p.site} allText={p.allText} clips={p.clips} onUploaded={refresh} />
+        {p.script && <NarrationPanel slug={p.slug} scriptKey={JSON.stringify(p.script.lines.map((l) => [l.id, l.character, l.text]))} running={active("narrate")} lastJob={last("narrate")} onStart={start} onChanged={saved} />}
+        <ClipsPanel slug={p.slug} cards={p.cards} site={p.site} allText={p.allText} clips={p.clips} format={p.script?.format} onUploaded={refresh} />
       </Stage>
 
       <Stage id="render" number={4} title="Render the video" hint={STEPS[3].hint} status={status.render} open={!!open.render} onToggle={() => toggle("render")}>
-        <RenderPanel music={p.music} hasTimeline={p.timelines.length > 0} clipsReady={clipsTotal > 0 && clipsReady >= clipsTotal} timelines={p.timelines} renders={p.renders} isActive={active} onStart={start} />
+        <RenderPanel music={p.music} hasTimeline={p.timelines.length > 0} clipsReady={clipsTotal > 0 && clipsReady >= clipsTotal} timelines={p.timelines} renders={p.renders} format={p.script?.format} isActive={active} onStart={start} />
       </Stage>
 
       <JobsPanel data={data} />

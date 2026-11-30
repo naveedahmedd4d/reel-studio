@@ -9,6 +9,8 @@ import * as t from "../db/schema";
 import { enqueue, type Db } from "../jobs/queue";
 import { scriptSchema } from "../schemas";
 import type { JobContext } from "../worker/handlers";
+import { missingNarration } from "../narration/lines";
+import { readManifest } from "../narration/manifest";
 import { clipWarnings, matchSlot, parseProbe } from "./probe";
 
 const sha256 = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
@@ -58,7 +60,7 @@ export async function ingestClips({ job, log }: JobContext, db: Db): Promise<voi
       continue;
     }
     const chunks = probe.hasAudio ? chunksFromSilenceLog(await ffmpeg(["-i", dest, ...silenceArgs()]), probe.durationSec) : [];
-    const warnings = clipWarnings(probe, chunks);
+    const warnings = clipWarnings(probe, chunks, script.format);
     const row = { status: "ready", key, durationSec: probe.durationSec, speechSegments: chunks, warnings };
     await db.insert(t.clips).values({ reelId: reel.id, slot, ...row })
       .onConflictDoUpdate({ target: [t.clips.reelId, t.clips.slot], set: row });
@@ -73,6 +75,12 @@ export async function ingestClips({ job, log }: JobContext, db: Db): Promise<voi
   if (missing.length) {
     await db.update(t.reels).set({ state: "waiting_clips", updatedAt: sql`now()` }).where(eq(t.reels.id, reel.id));
     await log(`still waiting for: ${missing.join(", ")}`);
+    return;
+  }
+  const needVoice = missingNarration(script, readManifest(dataDir(), reelSlug), [...slots]);
+  if (needVoice.length) {
+    await db.update(t.reels).set({ state: "waiting_clips", updatedAt: sql`now()` }).where(eq(t.reels.id, reel.id));
+    await log(`all clips are in, but the narrator's voice is not made yet (${needVoice.join(", ")}): make it, and align runs after`);
     return;
   }
   await db.update(t.reels).set({ state: "aligning", updatedAt: sql`now()` }).where(eq(t.reels.id, reel.id));
