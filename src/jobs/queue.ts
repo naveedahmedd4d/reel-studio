@@ -25,12 +25,14 @@ export async function enqueue(db: Db, type: string, payload: unknown, reelId?: n
 }
 
 /** Atomically take the oldest runnable job. Two workers never get the same row (SKIP LOCKED). */
-export async function claim(db: Db, workerId: string): Promise<ClaimedJob | null> {
+/** Claim the next job. `types` limits which job types this worker may take (all types when omitted or empty). */
+export async function claim(db: Db, workerId: string, types?: readonly string[]): Promise<ClaimedJob | null> {
+  const typeFilter = types?.length ? sql`and type in (${sql.join(types.map((t) => sql`${t}`), sql`, `)})` : sql``;
   const res = await db.execute(sql`
     update jobs set status = 'running', locked_by = ${workerId}, attempts = attempts + 1, updated_at = now()
     where id = (
       select id from jobs
-      where status in ('queued', 'waiting_for_quota') and (retry_at is null or retry_at <= now())
+      where status in ('queued', 'waiting_for_quota') and (retry_at is null or retry_at <= now()) ${typeFilter}
       order by id for update skip locked limit 1
     )
     returning id, type, reel_id as "reelId", payload, attempts`);

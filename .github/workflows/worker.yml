@@ -1,0 +1,81 @@
+# Cloud worker: starts only when asked (Vercel or you), claims queued jobs, then exits.
+# It never runs on push, pull request or a timer, so it spends no Actions minutes while idle.
+#
+# Needs one repository secret: DATABASE_URL (the Neon connection string).
+#
+# IMPORTANT: until the storage module lands, jobs that read or write files (voice_reel, ingest_clips,
+# align, build, preview) cannot find your files on a runner. Keep job_types at "noop" until then.
+name: cloud-worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_types:
+        description: "Comma list of job types this run may claim. Keep 'noop' until file storage is wired up."
+        default: "noop"
+        required: false
+        type: string
+      max_jobs:
+        description: "Stop after this many jobs"
+        default: "5"
+        required: false
+        type: string
+      with_whisper:
+        description: "Install Whisper (slow, only for analyze jobs)"
+        default: false
+        required: false
+        type: boolean
+
+# One drain at a time: two runners must not fight over the same queue or double the minutes.
+concurrency:
+  group: cloud-worker
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  drain:
+    runs-on: ubuntu-latest   # Linux only: macOS minutes cost 10x and Windows 2x
+    timeout-minutes: 40      # hard cap so a stuck job can never eat the monthly allowance
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      WORKER_JOB_TYPES: ${{ inputs.job_types }}
+      MAX_JOBS: ${{ inputs.max_jobs }}   # inputs go through env, never straight into the shell script
+      CAPTION_FONT: Liberation Sans
+      DATA_DIR: ${{ runner.temp }}/data
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pipeline/requirements*.txt
+
+      - name: System packages (ffmpeg, caption font)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-liberation
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          python -m venv pipeline/.venv
+          pipeline/.venv/bin/pip install -r pipeline/requirements.txt
+          mkdir -p "$DATA_DIR"
+
+      - name: Install Whisper
+        if: ${{ inputs.with_whisper }}
+        run: |
+          python -m venv pipeline/.venv-asr
+          pipeline/.venv-asr/bin/pip install -r pipeline/requirements-asr.txt
+
+      - name: Check the secret is set
+        run: test -n "$DATABASE_URL" || { echo "::error::Add the DATABASE_URL repository secret"; exit 1; }
+
+      - name: Drain the job queue
+        run: npm run worker:once -- --max-jobs "$MAX_JOBS" --max-minutes 30

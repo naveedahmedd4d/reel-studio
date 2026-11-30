@@ -3,8 +3,8 @@ import { classifyError } from "../jobs/logic";
 import { handlers } from "./handlers";
 
 /** Claim and run one job. Returns the job's final status, or null when the queue is empty. */
-export async function runOnce(db: Db, workerId: string): Promise<string | null> {
-  const job = await claim(db, workerId);
+export async function runOnce(db: Db, workerId: string, types?: readonly string[]): Promise<string | null> {
+  const job = await claim(db, workerId, types);
   if (!job) return null;
   const handler = handlers[job.type];
   try {

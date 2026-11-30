@@ -10,7 +10,7 @@ const FADE_OUT = 0.5;
 const HOLD_BACK = 0.04; // a frame or so before the end, so the held frame really exists
 /** Gold captions, bottom centre. FontSize is relative to libass's 288 px script height, as in reelgen.py. */
 export const CAPTION_STYLE =
-  "FontName=Helvetica Neue,Bold=1,FontSize=11,PrimaryColour=&H003DC8FF,OutlineColour=&H90000000,BorderStyle=1,Outline=1.6,Shadow=1.2,Alignment=2,MarginL=40,MarginR=40,MarginV=45";
+  `FontName=${process.env.CAPTION_FONT ?? "Helvetica Neue"},Bold=1,FontSize=11,PrimaryColour=&H003DC8FF,OutlineColour=&H90000000,BorderStyle=1,Outline=1.6,Shadow=1.2,Alignment=2,MarginL=40,MarginR=40,MarginV=45`;
 
 const n = (x: number) => String(Math.round(x * 1000) / 1000);
 
