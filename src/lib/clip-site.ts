@@ -29,6 +29,13 @@ export const DEFAULT_CLIP_SITE: ClipSite = {
   time: "6 s clips",
 };
 
+/** How long a clip is on your video site, from its Length or Duration setting (6 seconds when that is not a plain number). */
+export function clipSecondsFromSite(site: Pick<ClipSite, "settings">): number {
+  const s = site.settings.find((x) => /length|duration/i.test(x.label));
+  const n = Number(/(\d+(?:\.\d+)?)/.exec(s?.value ?? "")?.[1]);
+  return Number.isFinite(n) && n > 0 ? n : 6;
+}
+
 /** The steps for using a chosen site with Reel Studio, in plain words. */
 export function siteSteps(site: ClipSite): string[] {
   const set = site.settings.filter((x) => x.value).map((x) => `${x.label} ${x.value}`).join(", ");

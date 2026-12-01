@@ -33,7 +33,7 @@ interface Props {
   cards: ClipCard[];
   site: ClipSite;
   allText: string;
-  timelines: { lang: string; durationSec: number; pieces: number; captions: number }[];
+  timelines: { lang: string; durationSec: number; pieces: number; captions: number; notes: string[] }[];
   renders: RenderInfo[];
   music: { key: string; label: string }[];
 }

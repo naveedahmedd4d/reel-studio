@@ -5,6 +5,9 @@ import { getReelBySlug, latestJson } from "../db/queries";
 import * as t from "../db/schema";
 import type { Db } from "../jobs/queue";
 import { llm } from "../llm";
+import { clipSecondsFromSite } from "../lib/clip-site";
+import { loadClipSite } from "../lib/clip-site-store";
+import { narratorWordLimit } from "../narration/lines";
 import { scriptSchema, type VideoFormat } from "../schemas";
 import { scriptForCast } from "../script/cast";
 import { enforceOriginality } from "../script/originality";
@@ -51,8 +54,10 @@ export async function writeStory({ job, log, progress }: JobContext, db: Db): Pr
   // The picture shape: what you chose now, else what the reel already had, else the default (9:16).
   const before = scriptSchema.safeParse(await latestJson(db, t.scripts, reel.id));
   const shape: VideoFormat | undefined = format ?? (before.success ? before.data.format : undefined);
-  const prompt = buildStoryScriptPrompt({ outline, characters: chars, pronouns, ...(shape ? { format: shape } : {}), ...(narrator ? { narrator } : {}), language: reel.language as "ur" | "en" | "mixed", changeLevel: changeLevel ?? "medium", lineCount: lineCount ?? 10 });
-  const schema = scriptForCast(narrator ? [...chars, "narrator"] : chars);
+  const clipSeconds = clipSecondsFromSite(loadClipSite(dataDir()));
+  const prompt = buildStoryScriptPrompt({ outline, characters: chars, pronouns, ...(shape ? { format: shape } : {}), ...(narrator ? { narrator } : {}), clipSeconds, language: reel.language as "ur" | "en" | "mixed", changeLevel: changeLevel ?? "medium", lineCount: lineCount ?? 10 });
+  // A narrator line has to fit the clip it is spoken over. The prompt asks for the limit; the check allows a few words more.
+  const schema = scriptForCast(narrator ? [...chars, "narrator"] : chars, narrator ? { maxNarratorWords: narratorWordLimit(clipSeconds) + 5 } : {});
 
   await log(`writing ${lineCount ?? 10} lines (${changeLevel ?? "medium"} change)`);
   const first = await llm({ task: "write_story", prompt, schema });

@@ -77,3 +77,14 @@ export function reassign(list: readonly Assignment[], index: number, slot: strin
 export function uploadPlan(list: readonly Assignment[]): { file: PickedFile; name: string }[] {
   return list.flatMap((a) => (a.slot ? [{ file: a.file, name: uploadName(a.slot, a.file.name) }] : []));
 }
+
+/** Why some files have no scene, in plain words, or null when every file has one. */
+export function explainUnassigned(list: readonly Assignment[], slots: readonly string[], ready: readonly string[]): string | null {
+  const left = list.filter((a) => !a.slot).length;
+  if (left === 0) return null;
+  const hasEmptyScene = slots.some((slot) => !ready.includes(slot)); // a scene that had no clip before these files
+  const files = `${left} ${left === 1 ? "file" : "files"}`;
+  return hasEmptyScene
+    ? `${files} ${left === 1 ? "has" : "have"} no scene because there are more files than empty scenes. Choose a scene for ${left === 1 ? "it" : "each"}, or skip ${left === 1 ? "it" : "them"}.`
+    : `Every scene already has a clip, so ${files} ${left === 1 ? "was" : "were"} left out. To replace a clip, choose a scene for the file in the list.`;
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { autoAssign, reassign, uploadName, type Assignment } from "../../../clips/assign";
+import { autoAssign, explainUnassigned, reassign, uploadName, type Assignment } from "../../../clips/assign";
 import { postJson, uploadFile } from "../../../lib/client";
 import type { VideoFormat } from "../../../schemas";
 
@@ -71,6 +71,7 @@ export function ClipsUploader({ slug, clips, labels = {}, format, disabled, onQu
   const missing = slots.filter((s) => !ready.includes(s) && !used.has(s));
   const replacing = [...used].filter((s) => ready.includes(s));
   const count = used.size;
+  const leftOut = explainUnassigned(plan, slots, ready);
 
   return (
     <div>
@@ -107,6 +108,7 @@ export function ClipsUploader({ slug, clips, labels = {}, format, disabled, onQu
               ))}
             </tbody>
           </table>
+          {leftOut && <p className="notice" role="status">{leftOut}</p>}
           {missing.length > 0 && <p className="notice">Still no clip for {missing.join(", ")}. You can upload those later.</p>}
           {replacing.length > 0 && <p className="notice">This replaces the clip already there for {replacing.join(", ")}.</p>}
           <div className="btn-row">

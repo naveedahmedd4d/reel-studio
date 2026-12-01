@@ -64,3 +64,9 @@ export function missingNarration(script: Script, manifest: Manifest, readySlots:
 
 /** Whether a narrator voice must be made: there is none, the words or voice changed, or its file is gone. */
 export const shouldMake = (existing: ManifestItem | undefined, hash: string, fileExists: boolean): boolean => !existing || existing.hash !== hash || !fileExists;
+
+/**
+ * How many words a narrator line may have so it fits a clip: the speech has to fit after a short lead-in and a pause
+ * (about 0.7 s together), at roughly 3 words a second for the default voice.
+ */
+export const narratorWordLimit = (clipSeconds: number): number => Math.max(6, Math.floor((clipSeconds - 0.7) * 3));

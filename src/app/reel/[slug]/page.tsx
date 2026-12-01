@@ -5,6 +5,7 @@ import { characterImages, getReelDetail, listCharacterNames, listMusic } from ".
 import { loadClipSite } from "../../../lib/clip-site-store";
 import { allPromptsText, clipCards } from "../../../script/cards";
 import { ReelActions } from "../../ReelActions";
+import { timelineNotes } from "../../../align/notes";
 import { Flow } from "./Flow";
 
 export const dynamic = "force-dynamic";
@@ -38,8 +39,8 @@ export default async function ReelPage({ params }: { params: Promise<{ slug: str
         site={site}
         allText={allPromptsText(cards)}
         timelines={timelines.map((t) => {
-          const j = t.json as { durationSec: number; pieces: unknown[]; captions: unknown[] };
-          return { lang: t.lang, durationSec: j.durationSec, pieces: j.pieces.length, captions: j.captions.length };
+          const j = t.json as { durationSec: number; pieces: unknown[]; captions: unknown[]; report?: { slot: string; warnings: string[] }[] };
+          return { lang: t.lang, durationSec: j.durationSec, pieces: j.pieces.length, captions: j.captions.length, notes: timelineNotes(j.report) };
         })}
         renders={renders}
         music={listMusic()}

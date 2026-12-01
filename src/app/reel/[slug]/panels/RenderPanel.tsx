@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { VideoFormat } from "../../../../schemas";
 import { Renders, type RenderInfo } from "../Renders";
 
-interface Timeline { lang: string; durationSec: number; pieces: number; captions: number }
+interface Timeline { lang: string; durationSec: number; pieces: number; captions: number; notes: string[] }
 export interface MusicChoice { key: string; label: string }
 interface Props {
   music: MusicChoice[];
@@ -38,7 +38,15 @@ export function RenderPanel({ music, hasTimeline, clipsReady, timelines, renders
         <small>{music.length === 0 ? "Put royalty-free music (mp3, m4a, wav) in the music folder next to your projects and it will show up here. " : ""}The music is looped, faded in and out, and gets quieter whenever someone speaks. Use music you have the right to use.</small>
       </div>
       {timelines.map((t) => (
-        <p key={t.lang} className="hint">{t.lang.toUpperCase()} timeline: {t.durationSec.toFixed(1)}s, {t.pieces} pieces, {t.captions} captions.</p>
+        <div key={t.lang}>
+          <p className="hint">{t.lang.toUpperCase()} timeline: {t.durationSec.toFixed(1)}s, {t.pieces} pieces, {t.captions} captions.</p>
+          {t.notes.length > 0 && (
+            <div className="notice" role="status">
+              <strong>Worth a look</strong>
+              <ul className="notes">{t.notes.map((n) => <li key={n}>{n}</li>)}</ul>
+            </div>
+          )}
+        </div>
       ))}
       {!hasTimeline && clipsReady && <p className="hint">Lining the clips up with the original… this takes a few seconds.</p>}
       <div className="btn-row">
