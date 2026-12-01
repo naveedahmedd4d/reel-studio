@@ -265,3 +265,18 @@ The voices must exist before the clips are aligned, so after the last clip is up
 A narrated scene lasts as long as its narration (with a short lead-in and pause). A longer clip is cut; a shorter one is slowed down, never below 0.7x,
 and its last frame is held for the rest. The clip's own sound stays at 30%, or 10% if it has speech of its own (the report says
 `clip_has_speech_under_narration`), and background music ducks under the narrator as it does under speech.
+
+## Scene pictures (optional)
+
+Before making the clips you can make one still picture per scene, by hand, with an image tool (for example the image models on your video
+site). In the Clips step, "Scene pictures" lists every scene with a ready-made picture prompt, the character photo to attach, and a place for the
+picture. The clip for that scene then starts from its picture: the clip card lists it first (`@image1`, "Start from @image1: keep its setting, look and
+composition"), with the character photos after it, so every scene keeps the same look. Scenes without a picture work exactly as before.
+
+- The picture prompt comes from the writer: story mode writes an `imagePrompt` for every scene. In a script you type, add an `image:` line under a speaker.
+  A scene with none gets a prompt built from its action and character. The shape (tall or wide) is always stated, and no text or logos are asked for.
+- Drop pictures with any file names, as with clips: a name like `G3.png` keeps its scene, the rest fill the empty scenes in the order they were made,
+  and you check the previews and change any match before they upload. Only png, jpg and webp are accepted, each is checked to really be that
+  kind of picture, a bad upload never replaces a good one, and a new picture replaces the old one for that scene.
+- A narrated scene is scenery only: its picture prompt has no characters and its clip card says no one speaks.
+- Pictures are kept in `projects/<slug>/scenes/` (`G1.png`, `G2.jpg`...). Remove one with its Remove button.

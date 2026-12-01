@@ -34,7 +34,7 @@ function selectOnPage(id?: string): boolean {
   return true;
 }
 
-function CopyButton({ text, label, className = "btn btn-sm", selectId }: { text: string; label: string; className?: string; selectId?: string }) {
+export function CopyButton({ text, label, className = "btn btn-sm", selectId }: { text: string; label: string; className?: string; selectId?: string }) {
   const [state, setState] = useState<"idle" | "ok" | "fail">("idle");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   return (

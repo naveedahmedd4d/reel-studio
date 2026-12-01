@@ -49,6 +49,7 @@ ${i.narrator ? `- Include a narrator, the character \`narrator\`, who tells the 
 - ${LANG_RULES[i.language]}
 - Keep each line short enough to say in 5 to 10 seconds (about 8 to 25 words).
 - For each line add a one-sentence \`motion\` describing what the character does while speaking.
+- For each clip add an \`imagePrompt\`: a still picture of the opening frame of that scene, written for an image generator: where it is, who is in it (by name) and what they are doing, the camera angle and the light, as a 3D Pixar-style cartoon. Put no words, captions or logos in the picture.
 - Create one clip per line: slot "G1", "G2"... with \`lineIds\` pointing at that line, a \`prompt\` for the video model (${i.format === "16:9" ? "a horizontal 16:9 shot" : "a vertical 9:16 shot"}), and \`references\` ([] if unsure).
 
 Reply with ONLY this JSON, no commentary:
@@ -58,6 +59,6 @@ Reply with ONLY this JSON, no commentary:
   "language": "${i.language}",
   "characters": ["..."],
   "lines": [{ "id": "L1", "character": "...", "language": "ur", "text": { "ur": "...", "roman": "...", "en": "..." }, "motion": "..." }],
-  "clips": [{ "slot": "G1", "lineIds": ["L1"], "prompt": "...", "references": [] }]
+  "clips": [{ "slot": "G1", "lineIds": ["L1"], "prompt": "...", "imagePrompt": "...", "references": [] }]
 }`;
 }

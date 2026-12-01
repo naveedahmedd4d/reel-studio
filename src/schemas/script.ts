@@ -19,6 +19,8 @@ export const clip = z.object({
   slot: z.string().regex(/^G\d+$/, "slot looks like G1, G2..."),
   lineIds: z.array(z.string()).min(1),
   prompt: z.string().optional(),
+  /** What to give an image tool for this scene's opening picture. */
+  imagePrompt: z.string().max(800).optional(),
   references: z.array(z.object({ character: z.string(), image: relativeKey })),
 });
 

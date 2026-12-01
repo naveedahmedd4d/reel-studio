@@ -39,13 +39,13 @@ en: Tomorrow? We have not even fixed the login bug!
 `;
 
 const HEADER = /^\[([^\]]+)\]\s*(?:\((.*)\))?\s*$/;
-const FIELD = /^(en|ur|roman|motion)\s*:\s*(.*)$/i;
+const FIELD = /^(en|ur|roman|motion|image)\s*:\s*(.*)$/i;
 const META = /^(title|language|format)\s*:\s*(.*)$/i;
 
 interface Block {
   line: number;
   name: string;
-  fields: Partial<Record<"en" | "ur" | "roman" | "motion", string>>;
+  fields: Partial<Record<"en" | "ur" | "roman" | "motion" | "image", string>>;
   flagged?: boolean;
 }
 
@@ -152,7 +152,8 @@ export function parseManualScript(text: string, ctx: ManualScriptContext): Scrip
     lines,
     clips: lines.map((l, i) => {
       const image = ctx.characters[l.character]?.image;
-      return { slot: `G${i + 1}`, lineIds: [l.id], references: image ? [{ character: l.character, image }] : [] };
+      const imagePrompt = blocks[i]?.fields.image;
+      return { slot: `G${i + 1}`, lineIds: [l.id], ...(imagePrompt ? { imagePrompt } : {}), references: image ? [{ character: l.character, image }] : [] };
     }),
   };
   const checked = scriptSchema.safeParse(script);
@@ -170,6 +171,8 @@ export function formatManualScript(script: Script): string {
     if (l.text.ur) out.push(`ur: ${flat(l.text.ur)}`);
     if (l.text.roman) out.push(`roman: ${flat(l.text.roman)}`);
     if (l.text.en) out.push(`en: ${flat(l.text.en)}`);
+    const picture = script.clips.find((c) => c.lineIds[0] === l.id)?.imagePrompt;
+    if (picture) out.push(`image: ${flat(picture)}`);
     out.push("");
   }
   return out.join("\n");

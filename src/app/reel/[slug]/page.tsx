@@ -6,6 +6,8 @@ import { loadClipSite } from "../../../lib/clip-site-store";
 import { allPromptsText, clipCards } from "../../../script/cards";
 import { ReelActions } from "../../ReelActions";
 import { timelineNotes } from "../../../align/notes";
+import { sceneCards } from "../../../scenes/cards";
+import { listSceneImages } from "../../../scenes/files";
 import { Flow } from "./Flow";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +20,8 @@ export default async function ReelPage({ params }: { params: Promise<{ slug: str
   const { reel, script, clips, timelines, renders, beats, transcript } = d;
   const site = loadClipSite(process.env.DATA_DIR ?? "");
   const images = characterImages();
-  const cards = script ? clipCards(script, { characterImages: images, status: Object.fromEntries(clips.map((c) => [c.slot, c.status])) }) : [];
+  const sceneImages = listSceneImages(process.env.DATA_DIR ?? "", slug);
+  const cards = script ? clipCards(script, { characterImages: images, status: Object.fromEntries(clips.map((c) => [c.slot, c.status])), sceneImages }) : [];
   const bySlot = new Map(clips.map((c) => [c.slot, c]));
   return (
     <>
@@ -36,6 +39,7 @@ export default async function ReelPage({ params }: { params: Promise<{ slug: str
         characters={listCharacterNames().map((name) => ({ name, image: images[name] ?? null }))}
         clips={(script?.clips ?? []).map((c) => ({ slot: c.slot, status: bySlot.get(c.slot)?.status ?? "missing", warnings: (bySlot.get(c.slot)?.warnings as string[] | undefined) ?? [] }))}
         cards={cards}
+        scenes={script ? sceneCards(script, { characterImages: images, sceneImages }) : []}
         site={site}
         allText={allPromptsText(cards)}
         timelines={timelines.map((t) => {

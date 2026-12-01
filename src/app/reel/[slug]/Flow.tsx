@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { STEPS, currentStep, stepStatuses, type StepId } from "../../../lib/flow";
 import { postJson } from "../../../lib/client";
 import type { ClipSite } from "../../../lib/clip-site";
+import type { SceneCard } from "../../../scenes/cards";
 import type { ClipCard } from "../../../script/cards";
 import type { Beats, Script } from "../../../schemas";
 import type { ClipInfo } from "./ClipsUploader";
@@ -31,6 +32,7 @@ interface Props {
   characters: CharacterOption[];
   clips: ClipInfo[];
   cards: ClipCard[];
+  scenes: SceneCard[];
   site: ClipSite;
   allText: string;
   timelines: { lang: string; durationSec: number; pieces: number; captions: number; notes: string[] }[];
@@ -108,7 +110,7 @@ export function Flow(p: Props) {
       <Stage id="clips" number={3} title="Make the clips" hint={STEPS[2].hint} status={status.clips} open={!!open.clips} onToggle={() => toggle("clips")}
         summary={`${clipsReady} of ${clipsTotal} clips ready`}>
         {p.script && <NarrationPanel slug={p.slug} scriptKey={JSON.stringify(p.script.lines.map((l) => [l.id, l.character, l.text]))} running={active("narrate")} lastJob={last("narrate")} onStart={start} onChanged={saved} />}
-        <ClipsPanel slug={p.slug} cards={p.cards} site={p.site} allText={p.allText} clips={p.clips} format={p.script?.format} onUploaded={refresh} />
+        <ClipsPanel slug={p.slug} cards={p.cards} scenes={p.scenes} onChanged={saved} site={p.site} allText={p.allText} clips={p.clips} format={p.script?.format} onUploaded={refresh} />
       </Stage>
 
       <Stage id="render" number={4} title="Render the video" hint={STEPS[3].hint} status={status.render} open={!!open.render} onToggle={() => toggle("render")}>

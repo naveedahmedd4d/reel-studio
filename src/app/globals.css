@@ -410,3 +410,10 @@ a.btn { text-decoration: none; display: inline-block; }
 .narr-changed small, .narr-missing small { color: var(--bad); }
 .notes { margin: 0.35rem 0 0; padding-left: 1.2rem; }
 .notes li { margin: 0.2rem 0; }
+
+.scenes { margin: var(--space-3) 0; padding: var(--space-2); border: 2px solid var(--ink); background: var(--paper-2); }
+.scenelist { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+.scenecard { display: grid; grid-template-columns: 4rem 1fr minmax(6rem, 9rem); gap: var(--space-2); align-items: start; padding-top: var(--space-2); border-top: 1.5px dashed var(--ink-soft); }
+.scene-thumb { width: 7rem; max-height: 7rem; object-fit: cover; border: 2px solid var(--ink); display: block; }
+.scenecard .ref img { aspect-ratio: auto; max-height: 9rem; }
+@media (max-width: 40rem) { .scenecard { grid-template-columns: 1fr; } }

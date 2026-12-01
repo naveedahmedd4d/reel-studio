@@ -6,7 +6,7 @@ import { HttpError, isServable, parseRange, safeResolve } from "../../../../lib/
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const TYPES: Record<string, string> = { mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", srt: "text/plain; charset=utf-8", mp3: "audio/mpeg", m4a: "audio/mp4", txt: "text/plain; charset=utf-8" };
+const TYPES: Record<string, string> = { mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", srt: "text/plain; charset=utf-8", mp3: "audio/mpeg", m4a: "audio/mp4", txt: "text/plain; charset=utf-8" };
 
 /** Serve media from DATA_DIR with byte ranges, so the player can seek. Only whitelisted media paths. */
 export function GET(req: Request, ctx: { params: Promise<{ key: string[] }> }) {

@@ -88,3 +88,14 @@ export function explainUnassigned(list: readonly Assignment[], slots: readonly s
     ? `${files} ${left === 1 ? "has" : "have"} no scene because there are more files than empty scenes. Choose a scene for ${left === 1 ? "it" : "each"}, or skip ${left === 1 ? "it" : "them"}.`
     : `Every scene already has a clip, so ${files} ${left === 1 ? "was" : "were"} left out. To replace a clip, choose a scene for the file in the list.`;
 }
+
+const IMAGE_EXT = /\.(jpg|jpeg|png|webp)$/i;
+
+/** A picture a scene can use (what image tools give you and the page can show). */
+export const isImageFile = (fileName: string): boolean => IMAGE_EXT.test(fileName);
+
+/** The name to upload a scene picture under: `G3.png`. Anything that is not a usable picture type is called .jpg. */
+export function imageUploadName(slot: string, fileName: string): string {
+  const ext = IMAGE_EXT.test(fileName) ? fileName.slice(fileName.lastIndexOf(".")).toLowerCase() : ".jpg";
+  return `${slot}${ext}`;
+}
