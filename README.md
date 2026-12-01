@@ -280,3 +280,18 @@ composition"), with the character photos after it, so every scene keeps the same
   kind of picture, a bad upload never replaces a good one, and a new picture replaces the old one for that scene.
 - A narrated scene is scenery only: its picture prompt has no characters and its clip card says no one speaks.
 - Pictures are kept in `projects/<slug>/scenes/` (`G1.png`, `G2.jpg`...). Remove one with its Remove button.
+
+## Putting the app online (Vercel): step D1, the safe base
+
+The app only answers requests for this machine unless you list more addresses, and the login lockout is kept in memory. Two settings change that,
+and both are off by default, so a local app behaves exactly as before:
+
+- `APP_ALLOWED_HOSTS=reels.example.com` (comma list, plain host names, no wildcards). Those addresses are answered like localhost, with the same
+  same-origin checks against other websites. Other addresses, including Vercel preview addresses that are not listed, are refused.
+- `THROTTLE_STORE=db` keeps wrong-password counts in the database (table `login_attempts`, migration `0006_add_login_attempts.sql`): five wrong
+  passwords lock one visitor for five minutes, and a shared ceiling of 40 limits everyone together. Visitors are told apart by a hash of their address; the
+  address itself is never stored. An app running on several short-lived servers needs this, because in-memory counts are not shared.
+
+Every page and API answer now also carries `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` and
+`Strict-Transport-Security` (browsers ignore the last on plain http). Session cookies were already `httpOnly`, `SameSite=Strict` and `Secure` on https.
+Before the app is public, make sure a password already exists (first-time setup is open while none does).

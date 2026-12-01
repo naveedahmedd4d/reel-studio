@@ -43,6 +43,13 @@
       "when": 1796042959033,
       "tag": "0005_add_api_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796114504097,
+      "tag": "0006_add_login_attempts",
+      "breakpoints": true
     }
   ]
 }

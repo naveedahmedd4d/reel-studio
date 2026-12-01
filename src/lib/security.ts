@@ -17,19 +17,34 @@ export function slugify(title: string): string {
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
 /**
- * This app has no login, so it only answers requests that come from its own pages on this machine:
- * the Host must be local (blocks DNS rebinding) and a browser must say the request is same-origin (blocks other websites).
+ * Addresses besides this machine that the app may answer, from APP_ALLOWED_HOSTS (comma list such as "reels.example.com").
+ * Plain host names only, optionally with a port: wildcards, paths and schemes are dropped. Empty means this machine only.
  */
-export function assertLocalRequest(headers: Headers): void {
+export function allowedHosts(env: Record<string, string | undefined> = process.env): string[] {
+  return (env.APP_ALLOWED_HOSTS ?? "").split(",").map((h) => h.trim().toLowerCase()).filter((h) => /^[a-z0-9.-]+(:\d{1,5})?$/.test(h));
+}
+
+function isAllowedHost(host: string, env: Record<string, string | undefined>): boolean {
+  if (LOCAL_HOST.test(host)) return true;
+  const h = host.toLowerCase();
+  const list = allowedHosts(env);
+  return list.includes(h) || list.includes(h.replace(/:\d+$/, ""));
+}
+
+/**
+ * The app only answers requests that come from its own pages: the Host must be this machine or an address you listed in
+ * APP_ALLOWED_HOSTS (blocks DNS rebinding) and a browser must say the request is same-origin (blocks other websites).
+ */
+export function assertLocalRequest(headers: Headers, env: Record<string, string | undefined> = process.env): void {
   const host = headers.get("host") ?? "";
-  if (!LOCAL_HOST.test(host)) throw new HttpError(403, "requests must use localhost");
+  if (!isAllowedHost(host, env)) throw new HttpError(403, "requests must use an address this app allows");
   const site = headers.get("sec-fetch-site");
   if (site && site !== "same-origin" && site !== "none") throw new HttpError(403, "cross-site request refused");
   const origin = headers.get("origin");
   if (origin) {
     let h = "";
     try { h = new URL(origin).host; } catch { /* fall through */ }
-    if (!LOCAL_HOST.test(h)) throw new HttpError(403, "foreign origin refused");
+    if (!isAllowedHost(h, env)) throw new HttpError(403, "foreign origin refused");
   }
 }
 

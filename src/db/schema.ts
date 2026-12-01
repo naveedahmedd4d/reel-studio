@@ -185,3 +185,11 @@ export const apiTokens = pgTable("api_tokens", {
   lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
 }, (t) => [index("api_tokens_active_idx").on(t.revokedAt)]);
+
+/** Wrong-password counts per visitor (a hash of their address) and one shared "*" row. Used when THROTTLE_STORE=db. */
+export const loginAttempts = pgTable("login_attempts", {
+  key: text("key").primaryKey(),
+  failures: jsonb("failures").notNull().default(sql`'[]'::jsonb`), // milliseconds since 1970 of recent wrong tries
+  lockedUntil: bigint("locked_until", { mode: "number" }).notNull().default(0), // milliseconds since 1970
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
