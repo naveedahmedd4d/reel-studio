@@ -27,5 +27,5 @@ export interface ObjectStore {
   /** Write bytes (JSON, text, images). Overwrites. */
   write(key: string, data: Buffer, contentType?: string): Promise<void>;
   /** A time-limited link the browser can use to GET or PUT this key directly, or null when the backend cannot make one. */
-  signedUrl(key: string, op: "get" | "put", ttlSec: number): Promise<string | null>;
+  signedUrl(key: string, op: "get" | "put", ttlSec: number, maxBytes?: number): Promise<string | null>;
 }

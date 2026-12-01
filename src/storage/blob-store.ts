@@ -22,7 +22,7 @@ export interface BlobApi {
   /** Delete these blobs (a missing one is not an error). */
   del(pathnames: string[]): Promise<void>;
   /** A time-limited link for the browser to GET or PUT this pathname directly. */
-  signedUrl(pathname: string, op: "get" | "put", ttlSec: number): Promise<string>;
+  signedUrl(pathname: string, op: "get" | "put", ttlSec: number, maxBytes?: number): Promise<string>;
 }
 
 const DELETE_BATCH = 100;
@@ -105,9 +105,9 @@ export class VercelBlobStore implements ObjectStore {
     await this.api.put(this.namespace + key, Readable.from([data]), { ...(ct ? { contentType: ct } : {}), multipart: false });
   }
 
-  async signedUrl(key: string, op: "get" | "put", ttlSec: number): Promise<string | null> {
+  async signedUrl(key: string, op: "get" | "put", ttlSec: number, maxBytes?: number): Promise<string | null> {
     assertStoreKey(key);
-    return this.api.signedUrl(this.namespace + key, op, ttlSec);
+    return this.api.signedUrl(this.namespace + key, op, ttlSec, maxBytes);
   }
 
   async delete(keys: readonly string[]): Promise<void> {
@@ -135,10 +135,10 @@ export function vercelBlobApi(token: string, access: "private" | "public"): Blob
     async del(pathnames) {
       await del(pathnames, { token });
     },
-    async signedUrl(pathname, op, ttlSec) {
+    async signedUrl(pathname, op, ttlSec, maxBytes) {
       const validUntil = Date.now() + ttlSec * 1000;
-      const signed = await issueSignedToken({ token, pathname, operations: [op], validUntil });
-      const r = await presignUrl(signed, { operation: op, pathname, validUntil, access, ...(op === "put" ? { allowOverwrite: true, addRandomSuffix: false } : {}) } as Parameters<typeof presignUrl>[1]);
+      const signed = await issueSignedToken({ token, pathname, operations: [op], validUntil, ...(op === "put" && maxBytes ? { maximumSizeInBytes: maxBytes } : {}) });
+      const r = await presignUrl(signed, { operation: op, pathname, validUntil, access, ...(op === "put" ? { allowOverwrite: true, addRandomSuffix: false, ...(maxBytes ? { maximumSizeInBytes: maxBytes } : {}) } : {}) } as Parameters<typeof presignUrl>[1]);
       return r.presignedUrl;
     },
   };

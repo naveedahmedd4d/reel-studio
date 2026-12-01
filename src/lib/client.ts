@@ -24,3 +24,18 @@ export function uploadFile(url: string, file: File, onProgress: (fraction: numbe
     xhr.send(file);
   });
 }
+
+/**
+ * Upload a reel's clip, original video or scene picture. When the app keeps files in Vercel Blob the browser sends the file
+ * straight there (a Vercel function accepts only 4.5 MB); otherwise it goes through the app as before.
+ */
+export async function uploadReelFile(slug: string, kind: "clip" | "original" | "scene", name: string, file: File, onProgress: (fraction: number) => void): Promise<void> {
+  const base = `/api/reels/${slug}`;
+  const start = await sendJson<{ direct: boolean; url?: string }>("POST", `${base}/upload`, { step: "start", kind, name });
+  if (!start.direct || !start.url) {
+    const route = kind === "clip" ? "clips" : kind === "original" ? "original" : "scenes";
+    return uploadFile(`${base}/${route}?name=${encodeURIComponent(name)}`, file, onProgress);
+  }
+  await uploadFile(start.url, file, onProgress);
+  await sendJson("POST", `${base}/upload`, { step: "done", kind, name });
+}

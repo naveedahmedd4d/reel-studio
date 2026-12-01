@@ -23,12 +23,14 @@ export interface Files {
   remove(keys: readonly string[]): Promise<void>;
   removePrefix(prefix: string): Promise<void>;
   /** A short-lived link the browser can use directly, or null when this setup serves files itself. */
-  signedUrl(key: string, op: "get" | "put", ttlSec: number): Promise<string | null>;
+  signedUrl(key: string, op: "get" | "put", ttlSec: number, maxBytes?: number): Promise<string | null>;
 }
 
 export class LocalFiles implements Files {
   readonly mode = "local" as const;
-  constructor(private readonly root: string) {}
+  constructor(private readonly root: string) {
+    if (!root) throw new Error("DATA_DIR is not configured");
+  }
 
   async readBytes(key: string): Promise<Buffer | null> {
     const p = safeResolve(this.root, key);
@@ -105,8 +107,8 @@ export class StoreFiles implements Files {
     const keys = (await this.list(prefix)).map((o) => o.key);
     if (keys.length) await this.store.delete(keys);
   }
-  signedUrl(key: string, op: "get" | "put", ttlSec: number): Promise<string | null> {
-    return this.store.signedUrl(assertStoreKey(key), op, ttlSec);
+  signedUrl(key: string, op: "get" | "put", ttlSec: number, maxBytes?: number): Promise<string | null> {
+    return this.store.signedUrl(assertStoreKey(key), op, ttlSec, maxBytes);
   }
 }
 
@@ -123,6 +125,6 @@ export function filesFromEnv(env: Record<string, string | undefined>, dataDir: s
 let cached: Files | undefined;
 /** The web app's files, chosen from the environment once. */
 export function files(): Files {
-  cached ??= filesFromEnv(process.env, process.env.DATA_DIR ?? path.join(process.cwd(), "data"));
+  cached ??= filesFromEnv(process.env, process.env.DATA_DIR ?? "");
   return cached;
 }

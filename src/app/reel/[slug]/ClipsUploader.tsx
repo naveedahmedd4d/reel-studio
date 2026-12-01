@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { autoAssign, explainUnassigned, reassign, uploadName, type Assignment } from "../../../clips/assign";
-import { postJson, uploadFile } from "../../../lib/client";
+import { postJson, uploadReelFile } from "../../../lib/client";
 import type { VideoFormat } from "../../../schemas";
 
 const WARN: Record<string, string> = {
@@ -55,7 +55,7 @@ export function ClipsUploader({ slug, clips, labels = {}, format, disabled, onQu
     setUploading(true); setError("");
     try {
       for (const { i, name } of jobs) {
-        await uploadFile(`/api/reels/${slug}/clips?name=${encodeURIComponent(name)}`, files[i]!, (fr) => setProgress((p) => ({ ...p, [i]: fr })));
+        await uploadReelFile(slug, "clip", name, files[i]!, (fr) => setProgress((p) => ({ ...p, [i]: fr })));
       }
       await postJson(`/api/reels/${slug}/jobs`, { type: "ingest_clips" });
       reset();
