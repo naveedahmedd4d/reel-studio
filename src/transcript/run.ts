@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import path from "node:path";
+import { LocalFiles } from "../files";
 import { dataDir } from "../analyze/run";
 import { getReelBySlug } from "../db/queries";
 import { runYtdlp, ytdlpAvailable } from "../discover/providers";
@@ -38,7 +39,7 @@ export async function fetchTranscript({ job, log }: JobContext, db: Db): Promise
   if (!file) throw new Error("this video has no captions. Paste the text, or upload a caption or text file instead");
 
   const language = file.slice(BASE.length + 1).split(".")[0];
-  const saved = saveTranscript(dataDir(), reelSlug, readFileSync(path.join(dir, file), "utf8"), { kind: "captions", url: clean, ...(language ? { language } : {}) });
+  const saved = await saveTranscript(new LocalFiles(dataDir()), reelSlug, readFileSync(path.join(dir, file), "utf8"), { kind: "captions", url: clean, ...(language ? { language } : {}) });
   rmSync(dir, { recursive: true, force: true });
   await log(`transcript saved: ${saved.lines} lines, ${saved.chars} characters (${auto ? "automatic" : "uploaded"} captions, ${language ?? "unknown language"}). Please read it: automatic captions can be wrong, especially in Urdu`);
 }

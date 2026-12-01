@@ -1,5 +1,6 @@
 import { getDb } from "../../../../db/client";
-import { dataDir, handle, slugParam } from "../../../../lib/api";
+import { files } from "../../../../files";
+import { handle, slugParam } from "../../../../lib/api";
 import { deleteReel, renameReel } from "../../../../reels/manage";
 
 export const runtime = "nodejs";
@@ -15,10 +16,10 @@ export function PATCH(req: Request, ctx: { params: Promise<{ slug: string }> }) 
   });
 }
 
-/** Delete a reel. Its folder is moved to `.reel-studio-trash` inside the data folder, not erased. */
+/** Delete a reel. On disk its folder is moved to `.reel-studio-trash` inside the data folder; in the object store its files are erased. */
 export function DELETE(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   return handle(req, async () => {
     const slug = slugParam((await ctx.params).slug);
-    return Response.json({ ok: true, ...(await deleteReel(getDb().db, slug, dataDir())) });
+    return Response.json({ ok: true, ...(await deleteReel(getDb().db, slug, process.env.DATA_DIR ?? "", new Date(), files())) });
   });
 }

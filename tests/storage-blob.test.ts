@@ -38,6 +38,7 @@ function fakeBlob() {
     async del(pathnames) {
       for (const p of pathnames) objects.delete(p);
     },
+    async signedUrl(p, op) { return `https://blob.test/${op}/${p}`; },
   };
   return { api, objects, puts, tick: (ms: number) => { clock += ms; } };
 }

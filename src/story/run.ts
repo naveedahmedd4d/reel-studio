@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { LocalFiles } from "../files";
 import { dataDir } from "../analyze/run";
 import { getReelBySlug, latestJson } from "../db/queries";
 import * as t from "../db/schema";
@@ -29,13 +30,14 @@ const STORY_THRESHOLD = 0.15;
 export async function extractStory({ job, log }: JobContext, db: Db): Promise<void> {
   const { reelSlug } = job.payload as { reelSlug: string };
   await getReelBySlug(db, reelSlug);
-  const { text } = readTranscript(dataDir(), reelSlug);
+  const files = new LocalFiles(dataDir());
+  const { text } = await readTranscript(files, reelSlug);
   if (!text) throw new Error("add the story text first: paste it, upload it, or get it from a YouTube link");
   const clipped = clipTranscript(text);
   if (clipped.truncated) await log(`the text is long: only the first ${MAX_TRANSCRIPT_CHARS} characters are used`);
   await log("reading the story");
   const outline = await llm({ task: "extract_story", prompt: buildOutlinePrompt(clipped.text, { truncated: clipped.truncated }), schema: outlineSchema });
-  saveOutline(dataDir(), reelSlug, outline);
+  await saveOutline(files, reelSlug, outline);
   await log(`outline saved: "${outline.title}", ${outline.beats.length} beats, ${outline.roles.length} roles`);
 }
 
@@ -46,7 +48,8 @@ export async function extractStory({ job, log }: JobContext, db: Db): Promise<vo
 export async function writeStory({ job, log, progress }: JobContext, db: Db): Promise<void> {
   const { reelSlug, characters, changeLevel, lineCount, format, narrator } = job.payload as { reelSlug: string; characters?: string[]; changeLevel?: ChangeLevel; lineCount?: number; format?: VideoFormat; narrator?: boolean };
   const reel = await getReelBySlug(db, reelSlug);
-  const outline = readOutline(dataDir(), reelSlug);
+  const files = new LocalFiles(dataDir());
+  const outline = await readOutline(files, reelSlug);
   if (!outline) throw new Error("make the story outline first");
   const book = JSON.parse(readFileSync(path.join(dataDir(), "characters.json"), "utf8")) as Record<string, { pronoun?: string }>;
   const chars = characters ?? Object.keys(book);
@@ -54,7 +57,7 @@ export async function writeStory({ job, log, progress }: JobContext, db: Db): Pr
   // The picture shape: what you chose now, else what the reel already had, else the default (9:16).
   const before = scriptSchema.safeParse(await latestJson(db, t.scripts, reel.id));
   const shape: VideoFormat | undefined = format ?? (before.success ? before.data.format : undefined);
-  const clipSeconds = clipSecondsFromSite(loadClipSite(dataDir()));
+  const clipSeconds = clipSecondsFromSite(await loadClipSite(files));
   const prompt = buildStoryScriptPrompt({ outline, characters: chars, pronouns, ...(shape ? { format: shape } : {}), ...(narrator ? { narrator } : {}), clipSeconds, language: reel.language as "ur" | "en" | "mixed", changeLevel: changeLevel ?? "medium", lineCount: lineCount ?? 10 });
   // A narrator line has to fit the clip it is spoken over. The prompt asks for the limit; the check allows a few words more.
   const schema = scriptForCast(narrator ? [...chars, "narrator"] : chars, narrator ? { maxNarratorWords: narratorWordLimit(clipSeconds) + 5 } : {});
@@ -63,7 +66,7 @@ export async function writeStory({ job, log, progress }: JobContext, db: Db): Pr
   const first = await llm({ task: "write_story", prompt, schema });
   await progress(0.6);
   const { script } = await enforceOriginality({
-    first, original: readTranscript(dataDir(), reelSlug).text, log, threshold: STORY_THRESHOLD, maxRewrites: 2,
+    first, original: (await readTranscript(files, reelSlug)).text, log, threshold: STORY_THRESHOLD, maxRewrites: 2,
     regenerate: (ids) => llm({ task: "write_story", schema, prompt: `${prompt}\n\nYour earlier draft stayed too close to the source in lines ${ids.join(", ")}. Rewrite the whole script with completely different wording and details for those lines.` }),
   });
   const version = await saveScript(db, reel.id, shape ? { ...script, format: shape } : script);

@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { and, eq, inArray } from "drizzle-orm";
+import { LocalFiles } from "../files";
 import { dataDir, durationOf } from "../analyze/run";
 import { getReelBySlug, latestJson } from "../db/queries";
 import * as t from "../db/schema";
@@ -40,7 +41,8 @@ export async function narrate({ job, log, progress }: JobContext, db: Db): Promi
   if (!lines.length) throw new Error("this script has no narrator lines (a line spoken by \"narrator\")");
 
   const book = JSON.parse(readFileSync(path.join(dataDir(), "characters.json"), "utf8")) as Parameters<typeof voiceFor>[0];
-  const manifest = readManifest(dataDir(), reelSlug);
+  const files = new LocalFiles(dataDir());
+  const manifest = await readManifest(files, reelSlug);
   const items = Object.fromEntries(Object.entries(manifest.items).filter(([id]) => lines.some((l) => l.id === id)));
   mkdirSync(path.join(dataDir(), "projects", reelSlug, "voice"), { recursive: true });
 
@@ -60,10 +62,10 @@ export async function narrate({ job, log, progress }: JobContext, db: Db): Promi
       rmSync(textFile, { force: true });
     }
     items[line.id] = { id: `v-${line.id}`, key, durationSec: await durationOf(abs), hash };
-    writeManifest(dataDir(), reelSlug, { version: 1, items }); // keep what is done if a later line fails
+    await writeManifest(files, reelSlug, { version: 1, items }); // keep what is done if a later line fails
     await progress((n + 1) / lines.length);
   }
-  writeManifest(dataDir(), reelSlug, { version: 1, items });
+  await writeManifest(files, reelSlug, { version: 1, items });
   await log(`narration ready: ${lines.length} line(s)`);
 
   const rows = await db.select().from(t.clips).where(eq(t.clips.reelId, reel.id));

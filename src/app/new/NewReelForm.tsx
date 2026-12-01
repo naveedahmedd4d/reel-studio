@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { postJson, uploadFile } from "../../lib/client";
+import { postJson, uploadReelFile } from "../../lib/client";
 
 export function NewReelForm() {
   const router = useRouter();
@@ -22,7 +22,7 @@ export function NewReelForm() {
     try {
       const { slug } = await postJson<{ slug: string }>("/api/reels", { title, language });
       if (noVideo || !file) { router.push(`/reel/${slug}`); return; }
-      await uploadFile(`/api/reels/${slug}/original?name=${encodeURIComponent(file.name)}`, file, setProgress);
+      await uploadReelFile(slug, "original", file.name, file, setProgress);
       await postJson(`/api/reels/${slug}/jobs`, { type: "analyze" });
       router.push(`/reel/${slug}`);
     } catch (err) {

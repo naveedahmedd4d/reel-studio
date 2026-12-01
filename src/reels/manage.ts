@@ -4,6 +4,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import * as t from "../db/schema";
 import type { Db } from "../jobs/queue";
+import type { Files } from "../files";
 import { HttpError, SLUG_RE, safeResolve } from "../lib/security";
 
 export const titleSchema = z.object({ title: z.string().trim().min(1, "the title cannot be empty").max(120, "the title is too long (120 characters at most)") });
@@ -51,14 +52,16 @@ export async function renameReel(db: Db, slug: string, rawTitle: unknown): Promi
  * Delete a reel: its database rows (clips, script, timelines, jobs and files rows cascade), the folder moved to the
  * trash, and the source video put back in the Discover feed. Refuses while a job for it is still waiting or running.
  */
-export async function deleteReel(db: Db, slug: string, dataDir: string, now = new Date()): Promise<{ trashedTo: string | null }> {
+export async function deleteReel(db: Db, slug: string, dataDir: string, now = new Date(), files?: Files): Promise<{ trashedTo: string | null }> {
   checkSlug(slug);
   const [reel] = await db.select({ id: t.reels.id, candidateId: t.reels.candidateId }).from(t.reels).where(eq(t.reels.slug, slug));
   if (!reel) throw new HttpError(404, "reel not found");
   const busy = await db.select({ id: t.jobs.id }).from(t.jobs).where(and(eq(t.jobs.reelId, reel.id), inArray(t.jobs.status, [...BUSY_JOB_STATUSES])));
   if (busy.length) throw new HttpError(409, "a job for this reel is still waiting or running. Let it finish first.");
 
-  const trashed = moveToTrash(dataDir, slug, now);
+  // With files in an object store there is no folder to move: the files are erased once the database rows are gone.
+  const inStore = files?.mode === "store";
+  const trashed = inStore ? null : moveToTrash(dataDir, slug, now);
   try {
     await db.transaction(async (tx) => {
       if (reel.candidateId != null) {
@@ -70,5 +73,6 @@ export async function deleteReel(db: Db, slug: string, dataDir: string, now = ne
     if (trashed) undoTrash(trashed, dataDir, slug); // keep the folder and the row together
     throw e;
   }
+  if (inStore) await files!.removePrefix(`projects/${slug}/`);
   return { trashedTo: trashed ? path.relative(dataDir, trashed) : null };
 }

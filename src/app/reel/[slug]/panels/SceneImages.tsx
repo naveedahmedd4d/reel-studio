@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { autoAssign, explainUnassigned, imageUploadName, isImageFile, reassign, type Assignment } from "../../../../clips/assign";
-import { sendJson, uploadFile } from "../../../../lib/client";
+import { sendJson, uploadReelFile } from "../../../../lib/client";
 import type { SceneCard } from "../../../../scenes/cards";
 import { CopyButton } from "../ClipCards";
 
@@ -51,7 +51,7 @@ export function SceneImages({ slug, scenes, onChanged }: Props) {
     setPlan(autoAssign(chosen.map((f) => ({ name: f.name, lastModified: f.lastModified })), slots, ready));
   }
   async function putOne(slot: string, file: File) {
-    await uploadFile(`/api/reels/${slug}/scenes?name=${encodeURIComponent(imageUploadName(slot, file.name))}`, file, () => {});
+    await uploadReelFile(slug, "scene", imageUploadName(slot, file.name), file, () => {});
   }
   async function send() {
     setBusy(true); setError("");

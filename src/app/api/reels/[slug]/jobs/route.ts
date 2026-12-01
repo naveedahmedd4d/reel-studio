@@ -1,5 +1,3 @@
-import { existsSync } from "node:fs";
-import path from "node:path";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../../../../../db/client";
@@ -7,7 +5,8 @@ import { getReelBySlug, latestJson } from "../../../../../db/queries";
 import { jobs, scripts } from "../../../../../db/schema";
 import { narratorLines } from "../../../../../narration/lines";
 import { scriptSchema } from "../../../../../schemas";
-import { dataDir, handle, slugParam } from "../../../../../lib/api";
+import { files } from "../../../../../files";
+import { handle, slugParam } from "../../../../../lib/api";
 import { enqueue } from "../../../../../jobs/queue";
 import { HttpError } from "../../../../../lib/security";
 import { readOutline } from "../../../../../story/store";
@@ -67,7 +66,7 @@ export function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
     const { type, ...rest } = input;
     const payload: Record<string, unknown> = { reelSlug: slug, ...rest };
     if (type === "ingest_clips") {
-      if (!existsSync(path.join(dataDir(), "projects", slug, "incoming"))) throw new HttpError(400, "upload some clips first");
+      if (!(await files().list(`projects/${slug}/incoming/`)).length) throw new HttpError(400, "upload some clips first");
       payload.folder = `projects/${slug}/incoming`;
     }
     if (type === "fetch_transcript") {
@@ -79,8 +78,8 @@ export function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
       const script = scriptSchema.safeParse(await latestJson(db, scripts, reel.id));
       if (!script.success || narratorLines(script.data).length === 0) throw new HttpError(400, "the script has no narrator lines");
     }
-    if (type === "extract_story" && !readTranscript(dataDir(), slug).text) throw new HttpError(400, "add the story text first");
-    if (type === "write_story" && !readOutline(dataDir(), slug)) throw new HttpError(400, "make the story outline first");
+    if (type === "extract_story" && !(await readTranscript(files(), slug)).text) throw new HttpError(400, "add the story text first");
+    if (type === "write_story" && !(await readOutline(files(), slug))) throw new HttpError(400, "make the story outline first");
     if (type === "analyze" && !reel.originalKey) throw new HttpError(400, "upload the original video first");
     const id = await enqueue(db, type, payload, reel.id);
     return Response.json({ id }, { status: 201 });

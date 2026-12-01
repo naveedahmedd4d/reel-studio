@@ -1,7 +1,6 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
 import { desc, eq, sql } from "drizzle-orm";
 import { getDb } from "../db/client";
+import { files } from "../files";
 import * as t from "../db/schema";
 import { beatsSchema, scriptSchema, type Beats, type Script } from "../schemas";
 
@@ -44,7 +43,7 @@ export async function getReelDetail(slug: string) {
   const [beatRow] = await db.select({ json: t.beats.json }).from(t.beats).where(eq(t.beats.reelId, reel.id)).orderBy(desc(t.beats.version)).limit(1);
   const parsedBeats = beatRow ? beatsSchema.safeParse(beatRow.json) : null;
   let transcript: string | null = null;
-  try { transcript = readFileSync(path.join(process.env.DATA_DIR ?? "", "projects", slug, "transcript.txt"), "utf8").slice(0, 3000); } catch { /* not analyzed with whisper */ }
+  try { transcript = (await files().readText(`projects/${slug}/transcript.txt`))?.slice(0, 3000) ?? null; } catch { /* not analyzed with whisper */ }
   const fileRows = await db.select().from(t.files).where(eq(t.files.reelId, reel.id)).orderBy(desc(t.files.id));
   const seen = new Set<string>();
   const renders = fileRows
@@ -56,18 +55,18 @@ export async function getReelDetail(slug: string) {
 }
 
 /** Character names from characters.json in DATA_DIR (the writer may only use these). */
-export function listCharacterNames(): string[] {
+export async function listCharacterNames(): Promise<string[]> {
   try {
-    return Object.keys(JSON.parse(readFileSync(path.join(process.env.DATA_DIR ?? "", "characters.json"), "utf8")));
+    return Object.keys(JSON.parse((await files().readText("characters.json")) ?? ""));
   } catch {
     return [];
   }
 }
 
 /** character name -> picture path (relative to DATA_DIR), from characters.json. */
-export function characterImages(): Record<string, string> {
+export async function characterImages(): Promise<Record<string, string>> {
   try {
-    const raw = JSON.parse(readFileSync(path.join(process.env.DATA_DIR ?? "", "characters.json"), "utf8")) as Record<string, { image?: string }>;
+    const raw = JSON.parse((await files().readText("characters.json")) ?? "") as Record<string, { image?: string }>;
     return Object.fromEntries(Object.entries(raw).flatMap(([k, v]) => (v.image ? [[k, v.image]] : [])));
   } catch {
     return {};
@@ -77,14 +76,15 @@ export function characterImages(): Record<string, string> {
 export interface MusicOption { key: string; label: string }
 
 /** Music you can put under a video: files in DATA_DIR/music, plus the older PERSONAL/music.mp3. */
-export function listMusic(): MusicOption[] {
-  const root = process.env.DATA_DIR ?? "";
+export async function listMusic(): Promise<MusicOption[]> {
+  const f = files();
   const out: MusicOption[] = [];
   try {
-    for (const f of readdirSync(path.join(root, "music")).sort()) {
-      if (/\.(mp3|m4a|wav|aac)$/i.test(f)) out.push({ key: `music/${f}`, label: f.replace(/\.[^.]+$/, "") });
+    for (const o of await f.list("music/")) {
+      const name = o.key.slice("music/".length);
+      if (!name.includes("/") && /\.(mp3|m4a|wav|aac)$/i.test(name)) out.push({ key: o.key, label: name.replace(/\.[^.]+$/, "") });
     }
   } catch { /* no music folder yet */ }
-  if (existsSync(path.join(root, "PERSONAL", "music.mp3"))) out.push({ key: "PERSONAL/music.mp3", label: "Your music (PERSONAL/music.mp3)" });
+  if (await f.exists("PERSONAL/music.mp3")) out.push({ key: "PERSONAL/music.mp3", label: "Your music (PERSONAL/music.mp3)" });
   return out;
 }

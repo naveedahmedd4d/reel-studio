@@ -4,7 +4,7 @@ import { createWriteStream } from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { del, get, list, put } from "@vercel/blob";
+import { del, get, issueSignedToken, list, presignUrl, put } from "@vercel/blob";
 import { assertStoreKey } from "./keys";
 import type { ObjectInfo, ObjectStore } from "./types";
 
@@ -21,6 +21,8 @@ export interface BlobApi {
   put(pathname: string, body: Readable, opts: BlobPutOptions): Promise<void>;
   /** Delete these blobs (a missing one is not an error). */
   del(pathnames: string[]): Promise<void>;
+  /** A time-limited link for the browser to GET or PUT this pathname directly. */
+  signedUrl(pathname: string, op: "get" | "put", ttlSec: number, maxBytes?: number): Promise<string>;
 }
 
 const DELETE_BATCH = 100;
@@ -88,6 +90,26 @@ export class VercelBlobStore implements ObjectStore {
     });
   }
 
+  async read(key: string): Promise<Buffer | null> {
+    assertStoreKey(key);
+    const stream = await this.api.getStream(this.namespace + key);
+    if (!stream) return null;
+    const chunks: Buffer[] = [];
+    for await (const c of Readable.fromWeb(stream as import("node:stream/web").ReadableStream)) chunks.push(Buffer.from(c));
+    return Buffer.concat(chunks);
+  }
+
+  async write(key: string, data: Buffer, contentType?: string): Promise<void> {
+    assertStoreKey(key);
+    const ct = contentType ?? CONTENT_TYPES[path.extname(key).toLowerCase()];
+    await this.api.put(this.namespace + key, Readable.from([data]), { ...(ct ? { contentType: ct } : {}), multipart: false });
+  }
+
+  async signedUrl(key: string, op: "get" | "put", ttlSec: number, maxBytes?: number): Promise<string | null> {
+    assertStoreKey(key);
+    return this.api.signedUrl(this.namespace + key, op, ttlSec, maxBytes);
+  }
+
   async delete(keys: readonly string[]): Promise<void> {
     keys.forEach(assertStoreKey); // check every key before deleting any
     for (let i = 0; i < keys.length; i += DELETE_BATCH) {
@@ -112,6 +134,12 @@ export function vercelBlobApi(token: string, access: "private" | "public"): Blob
     },
     async del(pathnames) {
       await del(pathnames, { token });
+    },
+    async signedUrl(pathname, op, ttlSec, maxBytes) {
+      const validUntil = Date.now() + ttlSec * 1000;
+      const signed = await issueSignedToken({ token, pathname, operations: [op], validUntil, ...(op === "put" && maxBytes ? { maximumSizeInBytes: maxBytes } : {}) });
+      const r = await presignUrl(signed, { operation: op, pathname, validUntil, access, ...(op === "put" ? { allowOverwrite: true, addRandomSuffix: false, ...(maxBytes ? { maximumSizeInBytes: maxBytes } : {}) } : {}) } as Parameters<typeof presignUrl>[1]);
+      return r.presignedUrl;
     },
   };
 }

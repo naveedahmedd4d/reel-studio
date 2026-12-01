@@ -1,5 +1,7 @@
 import { createReadStream, statSync } from "node:fs";
 import { Readable } from "node:stream";
+import { files } from "../../../../files";
+import { serveStoreFile } from "../../../../files/serve";
 import { dataDir, handle } from "../../../../lib/api";
 import { HttpError, isServable, parseRange, safeResolve } from "../../../../lib/security";
 
@@ -13,6 +15,7 @@ export function GET(req: Request, ctx: { params: Promise<{ key: string[] }> }) {
   return handle(req, async () => {
     const key = (await ctx.params).key.map(decodeURIComponent).join("/");
     if (!isServable(key)) throw new HttpError(404, "not found");
+    if (files().mode === "store") return serveStoreFile(files(), key, req.headers.get("range"), new URL(req.url).searchParams.get("download") === "1");
     const abs = safeResolve(dataDir(), key);
     let size: number;
     try { size = statSync(abs).size; } catch { throw new HttpError(404, "not found"); }

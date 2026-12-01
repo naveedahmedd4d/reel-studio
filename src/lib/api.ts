@@ -34,6 +34,22 @@ export function slugParam(slug: string): string {
   return slug;
 }
 
+/** Read a (small) request body into memory, refusing anything over `maxBytes`. Used for pictures; videos stream to disk or go straight to Blob. */
+export async function readCapped(req: Request, maxBytes: number): Promise<Buffer> {
+  if (!req.body) throw new HttpError(400, "empty upload");
+  const declared = Number(req.headers.get("content-length") ?? 0);
+  if (declared > maxBytes) throw new HttpError(413, `file is larger than ${Math.round(maxBytes / 1e6)} MB`);
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const c of Readable.fromWeb(req.body as never)) {
+    size += (c as Buffer).length;
+    if (size > maxBytes) throw new HttpError(413, `file is larger than ${Math.round(maxBytes / 1e6)} MB`);
+    chunks.push(c as Buffer);
+  }
+  if (size === 0) throw new HttpError(400, "empty upload");
+  return Buffer.concat(chunks);
+}
+
 /** Stream a request body to `dest` without buffering it, refusing anything over `maxBytes`. */
 export async function saveStream(req: Request, dest: string, maxBytes: number): Promise<number> {
   if (!req.body) throw new HttpError(400, "empty upload");

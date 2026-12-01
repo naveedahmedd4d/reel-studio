@@ -8,6 +8,7 @@ import { ReelActions } from "../../ReelActions";
 import { timelineNotes } from "../../../align/notes";
 import { sceneCards } from "../../../scenes/cards";
 import { listSceneImages } from "../../../scenes/files";
+import { files } from "../../../files";
 import { Flow } from "./Flow";
 
 export const dynamic = "force-dynamic";
@@ -18,9 +19,9 @@ export default async function ReelPage({ params }: { params: Promise<{ slug: str
   const d = await getReelDetail(slug);
   if (!d) notFound();
   const { reel, script, clips, timelines, renders, beats, transcript } = d;
-  const site = loadClipSite(process.env.DATA_DIR ?? "");
-  const images = characterImages();
-  const sceneImages = listSceneImages(process.env.DATA_DIR ?? "", slug);
+  const site = await loadClipSite(files());
+  const images = await characterImages();
+  const sceneImages = await listSceneImages(files(), slug);
   const cards = script ? clipCards(script, { characterImages: images, status: Object.fromEntries(clips.map((c) => [c.slot, c.status])), sceneImages }) : [];
   const bySlot = new Map(clips.map((c) => [c.slot, c]));
   return (
@@ -36,7 +37,7 @@ export default async function ReelPage({ params }: { params: Promise<{ slug: str
         beats={beats}
         transcript={transcript}
         script={script}
-        characters={listCharacterNames().map((name) => ({ name, image: images[name] ?? null }))}
+        characters={(await listCharacterNames()).map((name) => ({ name, image: images[name] ?? null }))}
         clips={(script?.clips ?? []).map((c) => ({ slot: c.slot, status: bySlot.get(c.slot)?.status ?? "missing", warnings: (bySlot.get(c.slot)?.warnings as string[] | undefined) ?? [] }))}
         cards={cards}
         scenes={script ? sceneCards(script, { characterImages: images, sceneImages }) : []}
@@ -47,7 +48,7 @@ export default async function ReelPage({ params }: { params: Promise<{ slug: str
           return { lang: t.lang, durationSec: j.durationSec, pieces: j.pieces.length, captions: j.captions.length, notes: timelineNotes(j.report) };
         })}
         renders={renders}
-        music={listMusic()}
+        music={await listMusic()}
       />
     </>
   );

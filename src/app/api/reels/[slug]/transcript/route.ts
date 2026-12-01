@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { getDb } from "../../../../../db/client";
 import { getReelBySlug } from "../../../../../db/queries";
-import { dataDir, handle, slugParam } from "../../../../../lib/api";
+import { files } from "../../../../../files";
+import { handle, slugParam } from "../../../../../lib/api";
 import { HttpError } from "../../../../../lib/security";
 import { MAX_TRANSCRIPT_TEXT, readTranscript, saveTranscript } from "../../../../../transcript/store";
 
@@ -22,7 +23,7 @@ export function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {
   return handle(req, async () => {
     const slug = slugParam((await ctx.params).slug);
     await assertReel(slug);
-    return Response.json(readTranscript(dataDir(), slug));
+    return Response.json(await readTranscript(files(), slug));
   });
 }
 
@@ -33,7 +34,7 @@ export function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
     const { text, kind } = body.parse(await req.json());
     await assertReel(slug);
     try {
-      return Response.json(saveTranscript(dataDir(), slug, text, { kind }), { status: 201 });
+      return Response.json(await saveTranscript(files(), slug, text, { kind }), { status: 201 });
     } catch (e) {
       throw new HttpError(400, e instanceof Error ? e.message : "could not save the text");
     }

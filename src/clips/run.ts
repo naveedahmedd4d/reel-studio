@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import path from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { chunksFromSilenceLog, silenceArgs } from "../analyze/beats";
+import { LocalFiles } from "../files";
 import { dataDir, ffmpeg } from "../analyze/run";
 import { getReelBySlug, latestJson } from "../db/queries";
 import * as t from "../db/schema";
@@ -77,7 +78,7 @@ export async function ingestClips({ job, log }: JobContext, db: Db): Promise<voi
     await log(`still waiting for: ${missing.join(", ")}`);
     return;
   }
-  const needVoice = missingNarration(script, readManifest(dataDir(), reelSlug), [...slots]);
+  const needVoice = missingNarration(script, await readManifest(new LocalFiles(dataDir()), reelSlug), [...slots]);
   if (needVoice.length) {
     await db.update(t.reels).set({ state: "waiting_clips", updatedAt: sql`now()` }).where(eq(t.reels.id, reel.id));
     await log(`all clips are in, but the narrator's voice is not made yet (${needVoice.join(", ")}): make it, and align runs after`);
