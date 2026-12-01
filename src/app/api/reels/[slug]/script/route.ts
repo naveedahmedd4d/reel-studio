@@ -38,8 +38,8 @@ export function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
     const slug = slugParam((await ctx.params).slug);
     const { text } = body.parse(await req.json());
     const { db, reel } = await reelOr404(slug);
-    const images = characterImages();
-    const characters = Object.fromEntries(listCharacterNames().map((n) => [n, { image: images[n] }]));
+    const images = await characterImages();
+    const characters = Object.fromEntries((await listCharacterNames()).map((n) => [n, { image: images[n] }]));
     let script;
     try {
       script = parseManualScript(text, { characters, title: reel.title ?? slug });

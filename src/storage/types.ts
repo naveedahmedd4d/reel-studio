@@ -22,4 +22,10 @@ export interface ObjectStore {
   upload(key: string, srcPath: string, modifiedMs: number): Promise<void>;
   /** Remove these keys. A key that is already gone is not an error. Sync never calls this; only the delete command does. */
   delete(keys: readonly string[]): Promise<void>;
+  /** A small object's bytes, or null when it does not exist. */
+  read(key: string): Promise<Buffer | null>;
+  /** Write bytes (JSON, text, images). Overwrites. */
+  write(key: string, data: Buffer, contentType?: string): Promise<void>;
+  /** A time-limited link the browser can use to GET or PUT this key directly, or null when the backend cannot make one. */
+  signedUrl(key: string, op: "get" | "put", ttlSec: number): Promise<string | null>;
 }

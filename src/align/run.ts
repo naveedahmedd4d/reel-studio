@@ -5,6 +5,7 @@ import type { Db } from "../jobs/queue";
 import { beatsSchema, scriptSchema, type Beat, type Timeline } from "../schemas";
 import type { JobContext } from "../worker/handlers";
 import { alignClips, type SlotInput } from "./align";
+import { LocalFiles } from "../files";
 import { dataDir } from "../analyze/run";
 import { missingNarration } from "../narration/lines";
 import { readManifest, readNarrations } from "../narration/manifest";
@@ -30,9 +31,10 @@ export async function align({ job, log }: JobContext, db: Db): Promise<void> {
   if (!beatsJson) {
     // No original video to follow (a script you wrote or a story): clips play one after another.
     const readySlots = clipRows.filter((r) => r.status === "ready").map((r) => r.slot);
-    const missing = missingNarration(script, readManifest(dataDir(), reelSlug), readySlots);
+    const files = new LocalFiles(dataDir());
+    const missing = missingNarration(script, await readManifest(files, reelSlug), readySlots);
     if (missing.length) throw new Error(`make the narrator's voice first (no voice yet for ${missing.join(", ")})`);
-    const slots = seqSlotsFromScript(script, clipRows, lang, readNarrations(dataDir(), reelSlug));
+    const slots = seqSlotsFromScript(script, clipRows, lang, await readNarrations(files, reelSlug));
     if (!slots.length) throw new Error("no clips are ready yet");
     const { timeline, report, durationSec } = alignSequential({ slots, lang, audioSource: reel.audioSource as "clip_voice" | "tts" | "original", ...(script.format ? { format: script.format } : {}) });
     for (const r of report) await log(`${r.slot}: ${r.warnings.length ? r.warnings.join(", ") : "ok"}`);

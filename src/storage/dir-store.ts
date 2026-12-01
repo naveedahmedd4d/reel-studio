@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { copyFile, mkdir, readdir, rename, rm, stat, utimes } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { safeResolve } from "../lib/security";
 import type { ObjectInfo, ObjectStore } from "./types";
@@ -43,5 +43,22 @@ export class DirStore implements ObjectStore {
   async delete(keys: readonly string[]): Promise<void> {
     const paths = keys.map((k) => safeResolve(this.root, k)); // check every key before removing any
     for (const p of paths) await rm(p, { force: true });
+  }
+
+  async read(key: string): Promise<Buffer | null> {
+    const p = safeResolve(this.root, key);
+    return existsSync(p) ? readFile(p) : null;
+  }
+
+  async write(key: string, data: Buffer): Promise<void> {
+    const dest = safeResolve(this.root, key);
+    await mkdir(path.dirname(dest), { recursive: true });
+    const tmp = `${dest}.part`;
+    await writeFile(tmp, data);
+    await rename(tmp, dest);
+  }
+
+  async signedUrl(_key: string, _op: "get" | "put", _ttlSec: number): Promise<string | null> {
+    return null;
   }
 }

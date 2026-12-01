@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { getDb } from "../../../../../db/client";
 import { getReelBySlug, latestJson } from "../../../../../db/queries";
 import { scripts } from "../../../../../db/schema";
-import { dataDir, handle, slugParam } from "../../../../../lib/api";
+import { files } from "../../../../../files";
+import { handle, slugParam } from "../../../../../lib/api";
 import { HttpError } from "../../../../../lib/security";
 import { narrationFor, narratorLines, textHash, voiceFor } from "../../../../../narration/lines";
 import { readManifest } from "../../../../../narration/manifest";
@@ -20,8 +19,8 @@ export function GET(req: Request, ctx: { params: Promise<{ slug: string }> }) {
     const reel = await getReelBySlug(db, slug).catch(() => { throw new HttpError(404, "reel not found"); });
     const script = scriptSchema.safeParse(await latestJson(db, scripts, reel.id));
     if (!script.success) return Response.json({ lines: [] });
-    const book = JSON.parse(readFileSync(path.join(dataDir(), "characters.json"), "utf8")) as Parameters<typeof voiceFor>[0];
-    const manifest = readManifest(dataDir(), slug);
+    const book = JSON.parse((await files().readText("characters.json")) ?? "") as Parameters<typeof voiceFor>[0];
+    const manifest = await readManifest(files(), slug);
     const lines = narratorLines(script.data).map((line) => {
       try {
         const { lang, text } = narrationFor(line);

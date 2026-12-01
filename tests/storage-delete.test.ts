@@ -92,6 +92,7 @@ describe("VercelBlobStore.delete", () => {
       getStream: async () => null as unknown as ReadableStream<Uint8Array>,
       put: async (_p: string, body: Readable) => { body.resume(); },
       del: async (pathnames: string[]) => { deleted.push(pathnames); },
+      signedUrl: async (p: string) => p,
     };
     return { api, deleted };
   }
