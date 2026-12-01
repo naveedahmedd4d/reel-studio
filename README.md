@@ -295,3 +295,22 @@ and both are off by default, so a local app behaves exactly as before:
 Every page and API answer now also carries `X-Content-Type-Options`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` and
 `Strict-Transport-Security` (browsers ignore the last on plain http). Session cookies were already `httpOnly`, `SameSite=Strict` and `Secure` on https.
 Before the app is public, make sure a password already exists (first-time setup is open while none does).
+
+## Putting the app online (Vercel): steps D2 to D6, files and uploads
+
+On Vercel the web app has no durable disk, so it keeps reel files in the Blob store. Set `FILES_MODE=store` (with `STORAGE_DRIVER=blob`,
+`BLOB_READ_WRITE_TOKEN`, `BLOB_ACCESS=private`). Left unset, everything works from `DATA_DIR` exactly as before.
+
+- **Reading and writing:** transcripts, story outlines, narrator lists, scene pictures and the clip-site setting go through one file layer (`src/files`),
+  which is either the local folder or the store. The Mac worker still uses its own folder and syncs with the store around each job.
+- **Playing media:** `/api/files/...` checks the login, then sends the browser to a one-hour signed Blob link, so big videos and seeking never pass through a Vercel function.
+- **Uploads:** a Vercel function accepts only 4.5 MB, so clips, the original video and scene pictures go from the browser straight to Blob
+  (`POST /api/reels/<slug>/upload` with `start`, then `done`). The old upload routes answer 501 in store mode.
+- **Deleting a reel** erases its files from the store (a folder cannot be moved to a trash there).
+- **Worker:** run it on the Mac with `STORAGE_DRIVER=blob` and the same `DATABASE_URL`. Every reel job (analyze, scripts, story, narrator, clips, align, build) now pulls its folder first and pushes it after.
+  `characters.json` and the clip-site setting are pulled for the jobs that read them.
+- **First time:** run `npm run seed` on the Mac to send `characters.json`, `Characters/`, `music/` and `clip-site.json` to the store.
+- **Not on Vercel:** Discover, My Studio and voice download need the Mac (`yt-dlp`, local folders); they are unavailable when `DATA_DIR` is unset.
+
+Vercel settings to add: `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`, `STORAGE_DRIVER=blob`, `BLOB_ACCESS=private`, `FILES_MODE=store`,
+`APP_ALLOWED_HOSTS=<your address>`, `THROTTLE_STORE=db`, and `NODE_ENV` is set by Vercel. Run migration `0006` on the database first.

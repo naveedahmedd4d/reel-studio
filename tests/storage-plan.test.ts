@@ -43,6 +43,19 @@ describe("syncPlan", () => {
   });
 });
 
+describe("syncPlan for the story and narrator jobs", () => {
+  it("covers every reel job that touches the reel folder", () => {
+    for (const type of ["fetch_transcript", "extract_story", "write_story", "narrate"] as const) {
+      expect(syncPlan(type, { reelSlug: "r1" })!.push).toEqual(["projects/r1/"]);
+    }
+  });
+  it("pulls characters.json for the jobs that read it, and the clip site for write_story", () => {
+    expect(syncPlan("narrate", { reelSlug: "r1" })!.pull).toEqual(["projects/r1/", "characters.json"]);
+    expect(syncPlan("write_story", { reelSlug: "r1" })!.pull).toEqual(["projects/r1/", "characters.json", "clip-site.json"]);
+    expect(syncPlan("extract_story", { reelSlug: "r1" })!.pull).toEqual(["projects/r1/"]);
+  });
+});
+
 describe("storeFromEnv", () => {
   it("is off (null) when no driver is set, so the Mac keeps using its own folder", () => {
     expect(storeFromEnv({})).toBeNull();

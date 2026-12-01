@@ -9,7 +9,7 @@ export interface SyncPlan {
 
 /** Same rule the job payload uses for music (see jobs/logic.ts). */
 const MUSIC_RE = /^(music\/[^/\\]+|PERSONAL\/music)\.(mp3|m4a|wav|aac)$/i;
-const REEL_JOBS: readonly JobType[] = ["analyze", "write_script", "ingest_clips", "align", "build", "preview"];
+const REEL_JOBS: readonly JobType[] = ["analyze", "write_script", "ingest_clips", "align", "build", "preview", "fetch_transcript", "extract_story", "write_story", "narrate"];
 
 const isPlainKey = (k: string): boolean => k.length > 0 && !k.startsWith("/") && !/^[A-Za-z]:[\\/]/.test(k) && !k.split(/[\\/]/).includes("..");
 
@@ -24,7 +24,8 @@ export function syncPlan(type: JobType, payload: unknown): SyncPlan | null {
   if (typeof p.reelSlug !== "string" || !SLUG_RE.test(p.reelSlug)) throw new Error("sync: invalid reel slug in the job payload");
   const reel = `projects/${p.reelSlug}/`;
   const pull = [reel];
-  if (type === "write_script") pull.push("characters.json");
+  if (type === "write_script" || type === "write_story" || type === "narrate") pull.push("characters.json");
+  if (type === "write_story") pull.push("clip-site.json");
   if ((type === "build" || type === "preview") && p.music !== undefined) {
     if (typeof p.music !== "string" || !MUSIC_RE.test(p.music)) throw new Error("sync: invalid music key in the job payload");
     pull.push(p.music);
