@@ -1,6 +1,7 @@
 import { desc, eq, sql } from "drizzle-orm";
 import { getDb } from "../db/client";
 import { files } from "../files";
+import { cloudMode } from "../worker/cloud";
 import * as t from "../db/schema";
 import { beatsSchema, scriptSchema, type Beats, type Script } from "../schemas";
 
@@ -25,11 +26,11 @@ export async function listReels(): Promise<ReelRow[]> {
   return res.rows as unknown as ReelRow[];
 }
 
-export async function workerOnline(): Promise<{ online: boolean; lastSeen: Date | null }> {
+export async function workerOnline(): Promise<{ online: boolean; lastSeen: Date | null; cloud: boolean }> {
   const { db } = getDb();
   const [w] = await db.select().from(t.worker).orderBy(desc(t.worker.lastHeartbeat)).limit(1);
   const lastSeen = w?.lastHeartbeat ?? null;
-  return { online: !!lastSeen && Date.now() - lastSeen.getTime() < 15_000, lastSeen };
+  return { online: !!lastSeen && Date.now() - lastSeen.getTime() < 15_000, lastSeen, cloud: cloudMode(process.env) };
 }
 
 export async function getReelDetail(slug: string) {

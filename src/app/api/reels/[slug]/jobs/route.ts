@@ -7,7 +7,10 @@ import { narratorLines } from "../../../../../narration/lines";
 import { scriptSchema } from "../../../../../schemas";
 import { files } from "../../../../../files";
 import { handle, slugParam } from "../../../../../lib/api";
-import { enqueue } from "../../../../../jobs/queue";
+import { appendLog, enqueue } from "../../../../../jobs/queue";
+import { readGatewaySettings } from "../../../../../settings/gateway";
+import { dbKeyValue } from "../../../../../settings/kv";
+import { CLOUD_JOB_TYPES, cloudBlocker, cloudMode, triggerCloudWorker } from "../../../../../worker/cloud";
 import { HttpError } from "../../../../../lib/security";
 import { readOutline } from "../../../../../story/store";
 import { readTranscript } from "../../../../../transcript/store";
@@ -59,6 +62,12 @@ export function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
     const input = body.parse(await req.json());
     const { db } = getDb();
     const reel = await getReelBySlug(db, slug).catch(() => { throw new HttpError(404, "reel not found"); });
+    const cloud = cloudMode(process.env);
+    if (cloud) {
+      const g = await readGatewaySettings(dbKeyValue(db), process.env);
+      const blocked = cloudBlocker(input.type, { cloud, gatewayReady: g.enabled && g.hasKey && g.url !== "" });
+      if (blocked) throw new HttpError(400, blocked);
+    }
     const busy = await db.select({ id: jobs.id }).from(jobs)
       .where(and(eq(jobs.reelId, reel.id), eq(jobs.type, input.type), inArray(jobs.status, ["queued", "running", "waiting_for_quota"])));
     if (busy.length) throw new HttpError(409, `${input.type} is already queued or running for this reel`);
@@ -82,6 +91,12 @@ export function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
     if (type === "write_story" && !(await readOutline(files(), slug))) throw new HttpError(400, "make the story outline first");
     if (type === "analyze" && !reel.originalKey) throw new HttpError(400, "upload the original video first");
     const id = await enqueue(db, type, payload, reel.id);
+    // Cloud mode: start a GitHub Actions run now, so nothing has to run on your computer. A failure is written to the job's log.
+    if (cloud && (CLOUD_JOB_TYPES as readonly string[]).includes(type)) {
+      const started = await triggerCloudWorker(process.env, type);
+      if (!started.ok) await appendLog(db, id, `could not start the cloud worker: ${started.reason}`);
+      else await appendLog(db, id, "cloud worker started (GitHub Actions); it can take a minute to begin");
+    }
     return Response.json({ id }, { status: 201 });
   });
 }
