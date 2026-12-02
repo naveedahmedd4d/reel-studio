@@ -52,6 +52,7 @@ jobs:
       SETTINGS_ENCRYPTION_KEY: ${{ secrets.SETTINGS_ENCRYPTION_KEY }}
       BLOB_ACCESS: private
       CAPTION_FONT: Liberation Sans
+      CLAUDE_CLI_DISABLED: "1"   # there is no Claude CLI on a runner: writing jobs use the gateway (Settings) or are left in the queue
       DATA_DIR: /tmp/reel-data
     steps:
       - uses: actions/checkout@v4
