@@ -106,7 +106,7 @@ export function AutoRuns({ workerOnline, onChanged }: { workerOnline: boolean; o
     <section aria-labelledby="auto-h">
       <h2 id="auto-h" className="section">Daily viral lists</h2>
       <p className="hint">Each run is one paid Apify run for Pakistani hashtags. The best videos by views per hour are added to the feed above.</p>
-      {data && !data.tokenSet && <p className="notice" role="alert">Add <code>APIFY_TOKEN</code> to <code>.env</code> to use this. Nothing can run without it.</p>}
+      {data && !data.tokenSet && <p className="notice" role="alert">Add your Apify token under <a href="/settings">Settings</a> to use this. Nothing can run without it.</p>}
       <ul className="auto-grid">
         {(data?.settings ?? []).map((s) => (
           <Card key={s.platform} s={s} tokenSet={data!.tokenSet} freeCreditUsd={data!.freeCreditUsd} workerOnline={workerOnline}

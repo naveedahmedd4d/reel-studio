@@ -7,12 +7,12 @@ const ENV = { CLOUD_WORKER_REPO: "owner/repo", CLOUD_WORKER_TOKEN: "github_pat_s
 describe("cloud job types", () => {
   it("are real job types, and leave out what needs a Mac or is blocked from datacenters", () => {
     for (const t of CLOUD_JOB_TYPES) expect(JOB_TYPES).toContain(t);
-    for (const t of ["voice_script", "voice_reel", "fetch_link", "fetch_transcript", "sync_source", "download_video", "download_audio", "viral_run"]) {
+    for (const t of ["voice_script", "voice_reel", "fetch_link", "fetch_transcript", "sync_source", "download_video", "download_audio"]) {
       expect(CLOUD_JOB_TYPES).not.toContain(t);
     }
   });
   it("include the reel pipeline from analyze to build", () => {
-    for (const t of ["analyze", "write_script", "extract_story", "write_story", "narrate", "ingest_clips", "align", "build", "preview"]) expect(CLOUD_JOB_TYPES).toContain(t);
+    for (const t of ["analyze", "write_script", "extract_story", "write_story", "narrate", "ingest_clips", "align", "build", "preview", "viral_run"]) expect(CLOUD_JOB_TYPES).toContain(t);
   });
   it("list the writing jobs that need a language model", () => {
     expect([...LLM_JOB_TYPES].sort()).toEqual(["extract_story", "write_script", "write_story"]);
@@ -41,6 +41,7 @@ describe("cloudBlocker", () => {
   it("refuses Mac-only steps in cloud mode with a plain reason", () => {
     expect(cloudBlocker("fetch_transcript", ok)).toMatch(/Mac|paste/i);
     expect(cloudBlocker("voice_reel", ok)).toMatch(/Mac/i);
+    for (const t of ["fetch_link", "download_video", "download_audio", "sync_source"]) expect(cloudBlocker(t, ok), t).toMatch(/Mac.*New reel|New reel/);
   });
   it("needs the gateway for writing steps in cloud mode", () => {
     expect(cloudBlocker("write_story", { cloud: true, gatewayReady: false })).toMatch(/gateway/i);

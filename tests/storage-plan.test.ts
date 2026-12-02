@@ -36,7 +36,7 @@ describe("syncPlan", () => {
 
   it("has a plan for every job type a cloud worker may claim that touches files", () => {
     for (const type of CLOUD_SAFE_JOB_TYPES) {
-      if (type === "noop") continue;
+      if (type === "noop" || type === "viral_run") { expect(syncPlan(type, {}), `${type} touches no files`).toBeNull(); continue; }
       expect(() => syncPlan(type, { reelSlug: "r1" }), `no sync plan for cloud job '${type}'`).not.toThrow();
       expect(syncPlan(type, { reelSlug: "r1" }), `no sync plan for cloud job '${type}'`).not.toBeNull();
     }

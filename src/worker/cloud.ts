@@ -5,7 +5,7 @@ import type { JobType } from "../jobs/logic";
  * is empty, then ends. Nothing runs on your own computer. Needs CLOUD_WORKER_REPO ("owner/name") and CLOUD_WORKER_TOKEN
  * (a GitHub fine-grained token for that repo with "Actions: read and write").
  */
-export const CLOUD_JOB_TYPES: readonly JobType[] = ["noop", "analyze", "write_script", "extract_story", "write_story", "narrate", "ingest_clips", "align", "build", "preview"];
+export const CLOUD_JOB_TYPES: readonly JobType[] = ["noop", "analyze", "write_script", "extract_story", "write_story", "narrate", "ingest_clips", "align", "build", "preview", "viral_run"];
 
 /** Jobs that call a language model. The runner has no Claude CLI, so these need the gateway (or an API key). */
 export const LLM_JOB_TYPES: readonly JobType[] = ["write_script", "extract_story", "write_story"];
@@ -23,9 +23,8 @@ export function cloudMode(env: Env): boolean {
 export function cloudBlocker(type: string, ctx: { cloud: boolean; gatewayReady: boolean }): string | null {
   if (!ctx.cloud) return null;
   if (!(CLOUD_JOB_TYPES as readonly string[]).includes(type)) {
-    return type === "fetch_transcript"
-      ? "Getting captions from YouTube only works on your Mac (YouTube blocks cloud servers). Paste the story text instead."
-      : "This step only works on your Mac, so it cannot run in the cloud.";
+    if (type === "fetch_transcript") return "Getting captions from YouTube only works on your Mac (YouTube blocks cloud servers). Paste the story text instead.";
+    return "This step reads or downloads videos from YouTube, Instagram or TikTok, which block cloud servers, so it only works when the worker runs on your Mac. In the cloud, upload the video yourself with New reel.";
   }
   if ((LLM_JOB_TYPES as readonly string[]).includes(type) && !ctx.gatewayReady) {
     return "Turn on the Claude LLM gateway in Settings first (add its endpoint and key and tick \"use the gateway first\"). The cloud worker has no Claude on this computer to write with.";

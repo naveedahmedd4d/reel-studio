@@ -5,6 +5,7 @@ import { isDownloadableUrl, savedAudioKey } from "../../../../../discover/audio"
 import { enqueue } from "../../../../../jobs/queue";
 import { dataDir, handle } from "../../../../../lib/api";
 import { HttpError } from "../../../../../lib/security";
+import { cloudGuard } from "../../../../../worker/cloud-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +16,7 @@ export function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
     const id = Number((await ctx.params).id);
     if (!Number.isInteger(id)) throw new HttpError(400, "invalid id");
     const { db } = getDb();
+    await cloudGuard(db, "download_audio");
     const [c] = await db.select().from(candidates).where(eq(candidates.id, id));
     if (!c) throw new HttpError(404, "video not found");
     if (!isDownloadableUrl(c.url)) throw new HttpError(400, "this item has no web link to download from");

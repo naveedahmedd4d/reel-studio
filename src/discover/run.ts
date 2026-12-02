@@ -1,3 +1,4 @@
+import { getApifyToken } from "../llm/runtime";
 import { mkdirSync, statSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -56,11 +57,11 @@ export async function syncSource({ job, log }: JobContext, db: Db): Promise<void
       if (platform !== "youtube" || !process.env.YOUTUBE_API_KEY) throw new Error("trending needs YOUTUBE_API_KEY (YouTube's official API). Put it in .env or .env.local");
       rows = await youtubeApiTrending(process.env.YOUTUBE_API_KEY, region, TRENDING_LIMIT);
     } else if (mode === "api") rows = await youtubeApiChannel(src.handle, process.env.YOUTUBE_API_KEY!, LIMIT);
-    else if (mode === "apify" && platform !== "youtube") rows = await apifyProfile(platform, src.handle, process.env.APIFY_TOKEN!, LIMIT);
+    else if (mode === "apify" && platform !== "youtube") rows = await apifyProfile(platform, src.handle, getApifyToken(), LIMIT);
     else if (mode === "manual") throw new Error("yt-dlp is not installed and no API key is set");
     else rows = await ytdlpList(sourceUrlFor(platform, src.handle), LIMIT);
   } catch (e) {
-    const hint = platform === "youtube" ? "" : " Instagram and TikTok often block automated reading. Paste links instead, or set APIFY_TOKEN.";
+    const hint = platform === "youtube" ? "" : " Instagram and TikTok often block automated reading. Paste links instead, or add your Apify token in Settings.";
     throw new Error(`${e instanceof Error ? e.message : e}.${hint}`);
   }
   const added = await upsertCandidates(db, rows, src.id);

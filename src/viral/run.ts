@@ -1,3 +1,4 @@
+import { getApifyToken } from "../llm/runtime";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { dataDir } from "../analyze/run";
 import * as t from "../db/schema";
@@ -17,10 +18,10 @@ export async function viralRun({ job, log }: JobContext, db: Db): Promise<void> 
   const { platform } = job.payload as { platform: SocialPlatform };
   const s = (await loadSettings(db)).find((x) => x.platform === platform);
   if (!s) throw new Error(`no settings for ${platform}`);
-  const token = process.env.APIFY_TOKEN;
+  const token = getApifyToken();
   if (!token) {
-    await recordRun(db, platform, { status: "APIFY_TOKEN is not set", items: null, added: null });
-    await log("APIFY_TOKEN is not set (put it in .env), nothing was run");
+    await recordRun(db, platform, { status: "Apify token is not set", items: null, added: null });
+    await log("no Apify token is set (add it in Settings), nothing was run");
     return;
   }
   const est = estimate(platform, s.hashtags.length, s.perHashtag);
@@ -40,7 +41,7 @@ export async function viralRun({ job, log }: JobContext, db: Db): Promise<void> 
 
 /** Queue a run for every platform whose Auto is on and whose daily time has come (no token: nothing). Returns how many were queued. */
 export async function enqueueDueViral(db: Db, now = new Date()): Promise<number> {
-  if (!process.env.APIFY_TOKEN) return 0;
+  if (!getApifyToken()) return 0;
   const due = (await loadSettings(db)).filter((s) => s.enabled && isDue(now, s.runHour, s.lastRunAt));
   let queued = 0;
   for (const s of due) if (await queueRun(db, s.platform)) queued++;

@@ -22,7 +22,7 @@ export function Sources({ sources, modes, onChanged }: { sources: Source[]; mode
           <li key={p}><strong>{p}</strong> {MODE[modes[p] ?? "manual"]}</li>
         ))}
       </ul>
-      <p className="hint">Instagram and TikTok are often blocked. Add <code>APIFY_TOKEN</code> to <code>.env.local</code> for reliable syncing, or paste links. Add <code>YOUTUBE_API_KEY</code> for YouTube's official API.</p>
+      <p className="hint">Instagram and TikTok are often blocked. Add your Apify token in <a href="/settings">Settings</a> for reliable syncing, or paste links. Add <code>YOUTUBE_API_KEY</code> for YouTube's official API.</p>
       <form className="inline-form" onSubmit={(e) => { e.preventDefault(); void run(async () => { await postJson("/api/sources", { input, platform }); setInput(""); }); }}>
         <label className="sr" htmlFor="src-in">Channel link or handle</label>
         <input id="src-in" value={input} onChange={(e) => setInput(e.target.value)} placeholder="Channel link, or @handle" required maxLength={300} />

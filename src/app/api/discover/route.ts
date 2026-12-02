@@ -3,6 +3,7 @@ import { getDb } from "../../../db/client";
 import { dataDir, handle } from "../../../lib/api";
 import { candidateRows } from "../../../discover/rows";
 import { capabilities } from "../../../discover/providers";
+import { refreshLlmRuntime } from "../../../llm/runtime";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -26,6 +27,7 @@ export function GET(req: Request) {
     const trendingOnly = q.get("scope") === "trending";
     const pakistaniOnly = q.get("pk") === "1";
     const { db } = getDb();
+    await refreshLlmRuntime(db); // so a token saved in Settings shows as "apify"
     const where = sql`c.status = 'new' and (${platform}::text is null or c.platform = ${platform})
         and (${trendingOnly}::boolean is not true or s.handle like 'trending:%')
         and (${pakistaniOnly}::boolean is not true or c.pakistani is true)`;
