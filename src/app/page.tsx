@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 const STEPS = [
   ["Discover", "A daily list of what is going viral in Pakistan on YouTube, TikTok and Instagram, ranked by views per hour, so a fresh climber beats an old giant."],
-  ["Blueprint", "Pick one and the app reads only its timing: when people speak, how long each beat runs. The original video stays private on your computer."],
+  ["Blueprint", "Pick one and the app reads only its timing: when people speak, how long each beat runs. The original video stays private in your own file store."],
   ["Script", "An original script for your own characters, in Urdu, Roman Urdu or English. You read it, change it and approve it before anything is made."],
   ["Clips", "A copy-ready prompt for every clip, with the right pictures in the right order. Make them in your video tool and drop the files in."],
   ["Build", "The clips are lined up on the original's beats, captioned, balanced for loudness and rendered as a 9:16 reel."],
@@ -46,10 +46,11 @@ export default async function Landing() {
       </section>
 
       <section className="landing-note" aria-labelledby="own-h">
-        <h2 id="own-h" className="section">Yours, on your computer</h2>
+        <h2 id="own-h" className="section">Yours, on your own accounts</h2>
         <p>
-          The app runs on your own Mac and is protected by a password you choose. Videos, clips and renders stay in your own folders.
-          The only outside services are the ones you switch on: YouTube&rsquo;s official API for trending lists, and Apify for the daily TikTok and Instagram lists.
+          The app is protected by a password you choose. Videos, clips and renders stay in your own private file store, and the work runs on
+          your own accounts. The only outside services are the ones you switch on: your Claude gateway for writing, YouTube&rsquo;s official API
+          for trending lists, and Apify for the daily TikTok and Instagram lists.
         </p>
         <div className="btn-row">
           <Link href={cta.href} className="btn btn-primary">{cta.label}</Link>

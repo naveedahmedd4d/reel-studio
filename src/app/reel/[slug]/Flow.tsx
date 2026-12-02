@@ -85,6 +85,8 @@ export function Flow(p: Props) {
         <p className="notice" role="alert">The worker is offline, so nothing will run. Start it in a terminal: <code>npm run worker</code></p>
       )}
 
+      <div className="flow">
+      <div className="flow-main">
       <TranscriptPanel slug={p.slug} running={active("fetch_transcript")} lastJob={last("fetch_transcript")} onFetch={(url) => start({ type: "fetch_transcript", url })} onChanged={saved} />
 
       <StoryPanel key={p.transcript ? "has-text" : "no-text"} slug={p.slug} characters={p.characters} extracting={active("extract_story")} writing={active("write_story")}
@@ -116,8 +118,12 @@ export function Flow(p: Props) {
       <Stage id="render" number={4} title="Render the video" hint={STEPS[3].hint} status={status.render} open={!!open.render} onToggle={() => toggle("render")}>
         <RenderPanel music={p.music} hasTimeline={p.timelines.length > 0} clipsReady={clipsTotal > 0 && clipsReady >= clipsTotal} timelines={p.timelines} renders={p.renders} format={p.script?.format} isActive={active} onStart={start} />
       </Stage>
+      </div>
 
-      <JobsPanel data={data} />
+      <aside className="flow-side" aria-label="Activity">
+        <JobsPanel data={data} />
+      </aside>
+      </div>
     </>
   );
 }

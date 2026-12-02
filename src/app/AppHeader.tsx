@@ -2,6 +2,7 @@ import Link from "next/link";
 import { isLoggedIn } from "../auth/page";
 import { workerOnline } from "../lib/data";
 import { LogoutButton } from "./LogoutButton";
+import { NavLinks } from "./NavLinks";
 
 /** The top bar: the full app navigation when logged in, just the brand and a Log in link otherwise. */
 export async function AppHeader() {
@@ -15,13 +16,7 @@ export async function AppHeader() {
       </Link>
       {loggedIn ? (
         <>
-          <nav className="nav" aria-label="Main">
-            <Link href="/discover">Discover</Link>
-            <Link href="/studio">My Studio</Link>
-            <Link href="/reels">Reels</Link>
-            <Link href="/settings">Settings</Link>
-            <Link href="/new" className="nav-new">+ New reel</Link>
-          </nav>
+          <NavLinks />
           <p className="bar-right">
             <span className={`worker ${worker?.online || worker?.cloud ? "worker-on" : "worker-off"}`} role="status">
               <span className="dot" aria-hidden="true" />
