@@ -47,8 +47,9 @@ describe("clip site catalog", () => {
     }
   });
 
-  it("covers both Veo 3 and Grok sites", async () => {
-    expect(new Set(CLIP_SITE_CATALOG.map((c) => c.family))).toEqual(new Set(["veo3", "grok"]));
+  it("covers the Veo 3, Grok and Seedance sites", async () => {
+    expect(new Set(CLIP_SITE_CATALOG.map((c) => c.family))).toEqual(new Set(["veo3", "grok", "seedance"]));
+    expect(CLIP_SITE_CATALOG.find((c) => c.id === "pavoai")).toMatchObject({ name: "Pavo AI", url: "https://pavoai.app/", family: "seedance" });
   });
 });
 

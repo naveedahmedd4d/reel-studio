@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { sendJson } from "../../lib/client";
 import { siteSteps, type ClipSite } from "../../lib/clip-site";
-import { CLIP_SITE_CATALOG, type CatalogSite } from "../../lib/clip-sites-catalog";
+import { CLIP_SITE_CATALOG, FAMILY_LABEL, type CatalogSite } from "../../lib/clip-sites-catalog";
 
 /** One table cell: unknown figures are dimmed, unverified claims get a warning tag. */
 function Cell({ text }: { text: string }) {
@@ -18,7 +18,7 @@ export function ClipSitePanel() {
   const [site, setSite] = useState<ClipSite | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [family, setFamily] = useState<"all" | "veo3" | "grok">("all");
+  const [family, setFamily] = useState<"all" | CatalogSite["family"]>("all");
 
   useEffect(() => {
     fetch("/api/settings/clip-site").then((r) => r.json()).then((d: { site: ClipSite }) => setSite(d.site)).catch(() => setError("Could not load the saved site."));
@@ -44,7 +44,7 @@ export function ClipSitePanel() {
       <h2 id="site-h" className="section">Clip site</h2>
       <p className="hint">Choose the website where you make each clip by hand. Your choice is saved, and the Clips step of every reel opens it.</p>
       <div className="site-filter" role="group" aria-label="Show sites for">
-        {([["all", "All"], ["veo3", "Veo 3"], ["grok", "Grok"]] as const).map(([id, label]) => (
+        {([["all", "All"], ["veo3", "Veo 3"], ["grok", "Grok"], ["seedance", "Seedance"]] as const).map(([id, label]) => (
           <button key={id} type="button" className="site-filter-btn" aria-pressed={family === id} onClick={() => setFamily(id)}>
             {label} <span>{id === "all" ? CLIP_SITE_CATALOG.length : CLIP_SITE_CATALOG.filter((c) => c.family === id).length}</span>
           </button>
@@ -62,7 +62,7 @@ export function ClipSitePanel() {
                   <th scope="row" data-label="Site">
                     <a href={c.url} target="_blank" rel="noopener noreferrer">{c.name}</a>
                     <span className="tags">
-                      <span className={`fam fam-${c.family}`}>{c.family === "veo3" ? "Veo 3" : "Grok"}</span>
+                      <span className={`fam fam-${c.family}`}>{FAMILY_LABEL[c.family]}</span>
                       {c.verified && <span className="fam fam-verified">Verified</span>}
                     </span>
                     {c.note && <small>{c.note}</small>}

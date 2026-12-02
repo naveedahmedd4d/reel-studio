@@ -512,3 +512,4 @@ main > .reel-actions { padding: 0; margin-bottom: var(--space-3); }
 .mode-off { opacity: 0.5; cursor: not-allowed; }
 .mode-opt:has(input:focus-visible) { outline: 2px solid var(--signal); outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .mode-opt { transition: none; } .mode-opt:hover:not(.mode-off) { transform: none; } }
+.fam-seedance { color: var(--warn); }

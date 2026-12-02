@@ -6,7 +6,7 @@ export interface CatalogSite {
   id: string;
   name: string;
   url: string;
-  family: "veo3" | "grok";
+  family: "veo3" | "grok" | "seedance";
   dailyLimit: string;
   models: string;
   /** Length of one clip and when the allowance refills. */
@@ -15,6 +15,9 @@ export interface CatalogSite {
   /** Checked by the owner of this app, not just read from a marketing page. */
   verified?: boolean;
 }
+
+/** Shown on each row and on the filter buttons. */
+export const FAMILY_LABEL: Record<CatalogSite["family"], string> = { veo3: "Veo 3", grok: "Grok", seedance: "Seedance" };
 
 const NS = "Not stated";
 
@@ -38,4 +41,5 @@ export const CLIP_SITE_CATALOG: readonly CatalogSite[] = [
   { id: "imaginegrokai", name: "imaginegrokai.com", url: "https://imaginegrokai.com/grok-video", family: "grok", dailyLimit: NS, models: "Grok video, Seedance 2.0", time: NS },
   { id: "grokimagineai", name: "grokimagineai.io", url: "https://grokimagineai.io/image-to-video", family: "grok", dailyLimit: NS, models: "Grok Imagine (image to video)", time: NS },
   { id: "imagine-grok-net", name: "imagine-grok.net", url: "https://imagine-grok.net/", family: "grok", dailyLimit: NS, models: "Grok Imagine", time: NS },
+  { id: "pavoai", name: "Pavo AI", url: "https://pavoai.app/", family: "seedance", dailyLimit: "Free plan with starter credits (amount not stated); free exports are 720p with a watermark", models: "Seedance 2.5 Draft (it also lists Nano Banana and GPT Image)", time: "4 to 30 s clips; a 5 s 480p clip used 116 credits", note: "Sign in with email or Google to get the free credits. Use pavoai.app: pavoai.com is a different company." },
 ];
