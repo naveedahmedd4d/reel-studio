@@ -9,17 +9,22 @@ worker --POST /api/v1/run/<endpoint> (ck_live_...)--> gateway --fire--> routine
 worker <--GET /api/v1/run/<endpoint>/<job_id>  (every 5 s)-- gateway <--callback-- routine
 ```
 
-## Set it up
+## Set it up (Settings page)
 
-1. In the gateway admin, make sure a routine is registered and create an **API key** for Reel Studio. Copy the key (`ck_live_...`, shown once) and the key's own **endpoint** URL.
-2. Put these in `.env.local` on the machine that runs the worker (not on Vercel, the worker is the only caller):
-   ```
-   GATEWAY_URL=https://claude-llm.vercel.app/api/v1/run/<endpoint-uuid>
-   GATEWAY_KEY=ck_live_...
-   LLM_BACKENDS=gateway          # or gateway,claude-cli to fall back
-   ```
-3. The routine's saved prompt is the one from the gateway's README. Reel Studio sends `context = { system?, prompt }` and its own `instructions`
-   (do the task with no tools and answer as `{"text": "<answer>"}`), so the routine does not need to know about reels.
+1. In the gateway admin, create an **API key** for Reel Studio and copy the key (`ck_live_...`, shown once) and its own **endpoint** URL.
+2. Once, set `SETTINGS_ENCRYPTION_KEY` (any random text of 32 or more characters) in the environment of the app **and** the worker. The saved key is stored encrypted with it,
+   so it is useless to anyone who only has the database. Apply migration `drizzle/0007_add_app_settings.sql`.
+3. Open **Settings, Claude LLM gateway**. Paste the endpoint and key, tick **Use the gateway first when writing stories and scripts**, and press **Save**.
+4. Press **Test connection**. It starts a tiny job (reply "ok") through your gateway and waits for your routine to answer, showing each step. A rejected key, a paused routine
+   or a routine that never answers each get their own message.
+
+The worker reads these settings before every job, so a change applies from the next job with no restart. The key never comes back to the browser: the page shows only its last four characters.
+
+Alternatively set `GATEWAY_URL` and `GATEWAY_KEY` in the environment: they win over the saved values. `LLM_BACKENDS` still overrides the order for every task.
+Only the writing steps (`write_script`, `write_story`, `extract_story`) use the gateway; small tasks like transliteration keep their usual backend so they do not use up routine runs.
+
+The routine's saved prompt is the one from the gateway's README. Reel Studio sends `context = { system?, prompt }` and its own `instructions`
+(do the task with no tools and answer as `{"text": "<answer>"}`), so the routine does not need to know about reels.
 
 ## Things to know
 
@@ -28,5 +33,6 @@ worker <--GET /api/v1/run/<endpoint>/<job_id>  (every 5 s)-- gateway <--callback
   job id after `GATEWAY_TIMEOUT_MIN` (default 30, the gateway's own limit) so you can open it on the gateway's Jobs page.
 - **Size:** a task can be at most 200,000 characters (the gateway accepts 256 KB). Longer stories fail with a clear message.
 - **No pictures:** the routine cannot see local images, so tasks that need pictures use another backend.
+- **Address rules:** the endpoint must be `https://`, a public host name (no IP address, `localhost` or private name), and end with `/api/v1/run` or `/api/v1/run/<endpoint-uuid>`.
 - **Safety:** a routine is a full Claude Code session and story text comes from videos you do not control. Keep the routine's network limited and its connectors off,
   as the gateway README suggests. The key can only start jobs on its own routine.

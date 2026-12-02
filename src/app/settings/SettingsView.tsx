@@ -5,6 +5,7 @@ import { AutoRuns } from "../discover/AutoRuns";
 import { usePoll } from "../discover/use-poll";
 import { AccountPanel } from "./AccountPanel";
 import { ClipSitePanel } from "./ClipSitePanel";
+import { GatewayPanel } from "./GatewayPanel";
 import { TokensPanel } from "./TokensPanel";
 
 export function SettingsView() {
@@ -13,6 +14,7 @@ export function SettingsView() {
     <>
       <AutoRuns workerOnline={jobs.data?.worker.online ?? false} onChanged={() => void jobs.reload()} />
       <ClipSitePanel />
+      <GatewayPanel />
       <TokensPanel />
       <AccountPanel />
     </>
