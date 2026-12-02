@@ -10,6 +10,8 @@
     "backfill": "tsx scripts/backfill.ts",
     "worker": "tsx src/worker/index.ts",
     "worker:once": "tsx src/worker/drain.ts",
+    "local": "tsx scripts/local.ts",
+    "local:shared": "tsx scripts/local.ts --shared",
     "storage": "tsx scripts/storage.ts",
     "seed": "tsx scripts/seed-store.ts",
     "worker:smoke": "tsx scripts/worker-smoke.ts",

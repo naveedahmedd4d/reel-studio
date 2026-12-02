@@ -1,4 +1,4 @@
-import { cloudGuard, startCloudWorker } from "../../../../worker/cloud-guard";
+import { finishRouting, routeJob } from "../../../../worker/cloud-guard";
 import { getApifyToken, refreshLlmRuntime } from "../../../../llm/runtime";
 import { z } from "zod";
 import { getDb } from "../../../../db/client";
@@ -15,10 +15,10 @@ export function POST(req: Request) {
     const { platform } = z.object({ platform: z.enum(["instagram", "tiktok"]) }).parse(await req.json().catch(() => ({})));
     await refreshLlmRuntime(getDb().db);
     if (!getApifyToken()) throw new HttpError(400, "No Apify token yet. Add it in Settings first.");
-    await cloudGuard(getDb().db, "viral_run");
+    const route = await routeJob(getDb().db, "viral_run");
     const id = await queueRun(getDb().db, platform);
     if (id === null) throw new HttpError(409, "a run for this platform is already waiting or running");
-    await startCloudWorker(getDb().db, id, "viral_run");
+    await finishRouting(getDb().db, id, "viral_run", route);
     return Response.json({ id }, { status: 201 });
   });
 }

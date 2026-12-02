@@ -5,7 +5,7 @@ import { isDownloadableUrl, savedAudioKey } from "../../../../../discover/audio"
 import { enqueue } from "../../../../../jobs/queue";
 import { dataDir, handle } from "../../../../../lib/api";
 import { HttpError } from "../../../../../lib/security";
-import { cloudGuard } from "../../../../../worker/cloud-guard";
+import { finishRouting, routeJob } from "../../../../../worker/cloud-guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,13 +16,15 @@ export function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
     const id = Number((await ctx.params).id);
     if (!Number.isInteger(id)) throw new HttpError(400, "invalid id");
     const { db } = getDb();
-    await cloudGuard(db, "download_audio");
+    const route = await routeJob(db, "download_audio");
     const [c] = await db.select().from(candidates).where(eq(candidates.id, id));
     if (!c) throw new HttpError(404, "video not found");
     if (!isDownloadableUrl(c.url)) throw new HttpError(400, "this item has no web link to download from");
     if (savedAudioKey(dataDir(), c.platform, c.platformVideoId)) throw new HttpError(409, "the voice of this video is already saved");
     const busy = await db.select({ id: jobs.id }).from(jobs).where(and(eq(jobs.type, "download_audio"), inArray(jobs.status, ["queued", "running"]), sql`${jobs.payload}->>'candidateId' = ${String(id)}`));
     if (busy.length) throw new HttpError(409, "the voice of this video is already being downloaded");
-    return Response.json({ id: await enqueue(db, "download_audio", { candidateId: id }) }, { status: 201 });
+    const jobId = await enqueue(db, "download_audio", { candidateId: id });
+    await finishRouting(db, jobId, "download_audio", route);
+    return Response.json({ id: jobId }, { status: 201 });
   });
 }

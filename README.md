@@ -314,3 +314,8 @@ On Vercel the web app has no durable disk, so it keeps reel files in the Blob st
 
 Vercel settings to add: `DATABASE_URL`, `BLOB_READ_WRITE_TOKEN`, `STORAGE_DRIVER=blob`, `BLOB_ACCESS=private`, `FILES_MODE=store`,
 `APP_ALLOWED_HOSTS=<your address>`, `THROTTLE_STORE=db`, and `NODE_ENV` is set by Vercel. Run migration `0006` on the database first.
+
+## Running everything on your Mac, or in the cloud
+
+`npm run local` starts the website and the worker together on this computer; `npm run local:shared` does the same with files in the shared file store.
+Settings, **Where jobs run**, switches between your Mac, the cloud, or Auto. See [docs/WORKERS.md](docs/WORKERS.md).

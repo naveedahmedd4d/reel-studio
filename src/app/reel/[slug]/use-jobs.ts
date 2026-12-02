@@ -7,7 +7,7 @@ export interface JobRow {
   id: number; type: string; status: string; progress: number | null; logTail: string; error: string | null; retryAt: string | null;
   updatedAt?: string | null;
 }
-export interface JobsData { worker: { online: boolean; cloud?: boolean }; jobs: JobRow[] }
+export interface JobsData { worker: { online: boolean; cloud?: boolean; mode?: "auto" | "cloud" | "local" }; jobs: JobRow[] }
 
 const ACTIVE = new Set(["queued", "running", "waiting_for_quota"]);
 
