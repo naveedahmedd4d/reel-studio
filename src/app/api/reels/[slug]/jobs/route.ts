@@ -8,7 +8,7 @@ import { scriptSchema } from "../../../../../schemas";
 import { files } from "../../../../../files";
 import { handle, slugParam } from "../../../../../lib/api";
 import { enqueue } from "../../../../../jobs/queue";
-import { cloudGuard, startCloudWorker } from "../../../../../worker/cloud-guard";
+import { finishRouting, routeJob } from "../../../../../worker/cloud-guard";
 import { HttpError } from "../../../../../lib/security";
 import { readOutline } from "../../../../../story/store";
 import { readTranscript } from "../../../../../transcript/store";
@@ -60,7 +60,7 @@ export function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
     const input = body.parse(await req.json());
     const { db } = getDb();
     const reel = await getReelBySlug(db, slug).catch(() => { throw new HttpError(404, "reel not found"); });
-    await cloudGuard(db, input.type);
+    const route = await routeJob(db, input.type);
     const busy = await db.select({ id: jobs.id }).from(jobs)
       .where(and(eq(jobs.reelId, reel.id), eq(jobs.type, input.type), inArray(jobs.status, ["queued", "running", "waiting_for_quota"])));
     if (busy.length) throw new HttpError(409, `${input.type} is already queued or running for this reel`);
@@ -84,7 +84,7 @@ export function POST(req: Request, ctx: { params: Promise<{ slug: string }> }) {
     if (type === "write_story" && !(await readOutline(files(), slug))) throw new HttpError(400, "make the story outline first");
     if (type === "analyze" && !reel.originalKey) throw new HttpError(400, "upload the original video first");
     const id = await enqueue(db, type, payload, reel.id);
-    await startCloudWorker(db, id, type); // cloud mode: starts a GitHub Actions run, nothing to run on your computer
+    await finishRouting(db, id, type, route); // starts a GitHub Actions run, or notes that the job waits for the Mac worker
     return Response.json({ id }, { status: 201 });
   });
 }

@@ -1,3 +1,4 @@
+import { pushPrefix, storeFromEnv } from "../storage";
 import { getApifyToken } from "../llm/runtime";
 import { mkdirSync, statSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -98,6 +99,12 @@ export async function downloadVideo({ job, log, progress }: JobContext, db: Db):
   const key = `projects/${slug}/original/${file}`;
   const bytes = statSync(path.join(dir, file)).size;
 
+  // Upload before the reel exists, so a failed upload leaves nothing half made. With a shared file store (the cloud, or the website on Vercel) the video must be there too, or a cloud analyze would not find it.
+  const store = storeFromEnv(process.env);
+  if (store) {
+    const sent = await pushPrefix(store, dataDir(), `projects/${slug}/`);
+    await log(`uploaded the video to the file store (${(sent.bytes / 1e6).toFixed(1)} MB)`);
+  }
   const [reel] = await db.insert(t.reels).values({ slug, title: cand.title ?? slug, candidateId: cand.id, language: "ur", audioSource: "clip_voice", originalKey: key }).returning({ id: t.reels.id });
   await db.insert(t.files).values({ reelId: reel!.id, kind: "original", key, bytes });
   await db.update(t.candidates).set({ status: "selected" }).where(eq(t.candidates.id, cand.id));

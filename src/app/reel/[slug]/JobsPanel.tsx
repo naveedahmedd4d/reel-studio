@@ -15,7 +15,13 @@ export function JobsPanel({ data, title = "Activity" }: { data: JobsData | null;
   return (
     <section aria-labelledby="jobs-h">
       <h2 id="jobs-h" className="section">{title}</h2>
-      {data && data.worker.cloud && <p className="hint">Jobs run in the cloud. Each one starts a GitHub Actions run, which can take a minute to begin.</p>}
+      {data && data.worker.cloud && (
+        <p className="hint">
+          {data.worker.mode === "auto"
+            ? (data.worker.online ? "Your Mac worker is running and takes the jobs. If it stops, the cloud takes over." : "Jobs run in the cloud (a GitHub Actions run, about a minute to begin). Steps that need your Mac wait until its worker is running.")
+            : "Jobs run in the cloud. Each one starts a GitHub Actions run, which can take a minute to begin."}
+        </p>
+      )}
       {data && !data.worker.online && !data.worker.cloud && (
         <p className="notice" role="alert">
           The worker is offline, so jobs will wait. Start it in a terminal: <code>npm run worker</code>

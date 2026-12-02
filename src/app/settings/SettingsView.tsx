@@ -7,11 +7,13 @@ import { AccountPanel } from "./AccountPanel";
 import { ApifyPanel } from "./ApifyPanel";
 import { ClipSitePanel } from "./ClipSitePanel";
 import { GatewayPanel } from "./GatewayPanel";
+import { WorkerPanel } from "./WorkerPanel";
 
 export function SettingsView() {
   const jobs = usePoll<JobsData>("/api/discover/jobs");
   return (
     <>
+      <WorkerPanel />
       <AutoRuns workerOnline={jobs.data?.worker.online ?? false} onChanged={() => void jobs.reload()} />
       <ClipSitePanel />
       <div className="settings-cols">

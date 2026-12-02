@@ -82,7 +82,7 @@ export function Flow(p: Props) {
       </ol>
       {error && <p className="error" role="alert">{error}</p>}
       {data && !data.worker.online && !data.worker.cloud && (
-        <p className="notice" role="alert">The worker is offline, so nothing will run. Start it in a terminal: <code>npm run worker</code></p>
+        <p className="notice" role="alert">The Mac worker is offline, so nothing will run. Start it in a terminal: <code>npm run worker</code>, or let the cloud take jobs in Settings.</p>
       )}
 
       <div className="flow">

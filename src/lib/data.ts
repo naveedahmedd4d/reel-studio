@@ -1,7 +1,8 @@
 import { desc, eq, sql } from "drizzle-orm";
 import { getDb } from "../db/client";
 import { files } from "../files";
-import { cloudMode } from "../worker/cloud";
+import { dbKeyValue } from "../settings/kv";
+import { readWorkerMode, type WorkerMode } from "../worker/mode";
 import * as t from "../db/schema";
 import { beatsSchema, scriptSchema, type Beats, type Script } from "../schemas";
 
@@ -26,11 +27,13 @@ export async function listReels(): Promise<ReelRow[]> {
   return res.rows as unknown as ReelRow[];
 }
 
-export async function workerOnline(): Promise<{ online: boolean; lastSeen: Date | null; cloud: boolean }> {
+/** `online`: the Mac worker is running. `cloud`: the cloud may take jobs (set up, and the mode is not Mac only). `mode`: the setting that applies now. */
+export async function workerOnline(): Promise<{ online: boolean; lastSeen: Date | null; cloud: boolean; mode: WorkerMode }> {
   const { db } = getDb();
   const [w] = await db.select().from(t.worker).orderBy(desc(t.worker.lastHeartbeat)).limit(1);
   const lastSeen = w?.lastHeartbeat ?? null;
-  return { online: !!lastSeen && Date.now() - lastSeen.getTime() < 15_000, lastSeen, cloud: cloudMode(process.env) };
+  const { mode, cloudReady } = await readWorkerMode(dbKeyValue(db), process.env);
+  return { online: !!lastSeen && Date.now() - lastSeen.getTime() < 15_000, lastSeen, cloud: cloudReady && mode !== "local", mode };
 }
 
 export async function getReelDetail(slug: string) {
