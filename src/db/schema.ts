@@ -193,3 +193,10 @@ export const loginAttempts = pgTable("login_attempts", {
   lockedUntil: bigint("locked_until", { mode: "number" }).notNull().default(0), // milliseconds since 1970
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Small app-wide settings (the Claude LLM gateway address and its sealed key). Secrets here are encrypted with SETTINGS_ENCRYPTION_KEY. */
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

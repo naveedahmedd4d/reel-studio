@@ -4,6 +4,7 @@ import { anthropicApi } from "./anthropic-api";
 import { claudeCli } from "./claude-cli";
 import { openrouter } from "./openrouter";
 import { gateway } from "./gateway";
+import { getLlmRuntime } from "./runtime";
 
 export interface CompleteRequest {
   system?: string;
@@ -32,6 +33,8 @@ const ORDER: Record<string, string[]> = {
   transliterate: ["openrouter", "claude-cli"],
 };
 const DEFAULT_ORDER = ["claude-cli"];
+/** The steps that write a script or a story. The gateway (when switched on in Settings) goes first for these only: each one costs a routine run. */
+const GATEWAY_TASKS = new Set(["write_script", "write_story", "extract_story"]);
 
 const ALL_BACKENDS: Backend[] = [claudeCli, openrouter, anthropicApi, gateway];
 
@@ -39,14 +42,16 @@ const ALL_BACKENDS: Backend[] = [claudeCli, openrouter, anthropicApi, gateway];
  * Backends to try for a task. LLM_BACKENDS (comma list, e.g. "anthropic-api,claude-cli") overrides the built-in order for
  * every task, so one setting moves the whole app between your Claude plan, your own API key, or both.
  */
-export function backendsFor(task: string, all: Backend[] = ALL_BACKENDS, env: Record<string, string | undefined> = process.env): Backend[] {
+export function backendsFor(task: string, all: Backend[] = ALL_BACKENDS, env: Record<string, string | undefined> = process.env, runtime = getLlmRuntime()): Backend[] {
   const forced = (env.LLM_BACKENDS ?? "").split(",").map((n) => n.trim()).filter(Boolean);
   if (forced.length) {
     const unknown = forced.filter((n) => !all.some((b) => b.name === n));
     if (unknown.length) throw new Error(`unknown backend ${unknown.join(", ")} in LLM_BACKENDS (known: ${all.map((b) => b.name).sort().join(", ")})`);
     return forced.flatMap((n) => all.filter((b) => b.name === n));
   }
-  return (ORDER[task] ?? DEFAULT_ORDER).flatMap((n) => all.filter((b) => b.name === n));
+  const order = ORDER[task] ?? DEFAULT_ORDER;
+  const names = runtime.gatewayFirst && GATEWAY_TASKS.has(task) ? ["gateway", ...order.filter((n) => n !== "gateway")] : order;
+  return names.flatMap((n) => all.filter((b) => b.name === n));
 }
 
 /** Pull a JSON value out of model text: plain, fenced, or surrounded by prose. */

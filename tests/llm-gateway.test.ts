@@ -81,3 +81,23 @@ describe("gateway backend", () => {
     expect(backendsFor("write_story", undefined, { LLM_BACKENDS: "gateway" }).map((b) => b.name)).toEqual(["gateway"]);
   });
 });
+
+describe("saved gateway settings in the backend order", () => {
+  const rt = { gateway: { url: ENV.GATEWAY_URL, key: "ck_live_x" }, gatewayFirst: true };
+  const names = (task: string, env: Record<string, string | undefined>, runtime = rt) => backendsFor(task, undefined, env, runtime).map((b) => b.name);
+  it("puts the gateway first for the writing steps only, keeping the others as fallback", () => {
+    expect(names("write_story", {})).toEqual(["gateway", "claude-cli"]);
+    expect(names("extract_story", {})).toEqual(["gateway", "claude-cli"]);
+    expect(names("write_script", {})).toEqual(["gateway", "claude-cli"]);
+    expect(names("transliterate", {})).toEqual(["openrouter", "claude-cli"]);
+  });
+  it("leaves the order alone when the switch is off, and lets LLM_BACKENDS win", () => {
+    expect(names("write_story", {}, { ...rt, gatewayFirst: false })).toEqual(["claude-cli"]);
+    expect(names("write_story", { LLM_BACKENDS: "claude-cli" })).toEqual(["claude-cli"]);
+  });
+  it("uses the saved address and key when the environment has none", () => {
+    const saved = createGatewayBackend({ env: {}, config: () => rt.gateway });
+    expect(saved.available()).toBe(true);
+    expect(createGatewayBackend({ env: {}, config: () => null }).available()).toBe(false);
+  });
+});
