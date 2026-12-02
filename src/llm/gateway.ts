@@ -41,6 +41,7 @@ export function createGatewayBackend(opts: Opts = {}): Backend {
   };
   return {
     name: "gateway",
+    acceptsImages: false, // the routine only gets text
     available: () => config() !== null,
     async complete(req: CompleteRequest): Promise<string> {
       const cfg = config();
