@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { QuotaError } from "../src/jobs/logic";
-import { backendsFor } from "../src/llm";
+import { z } from "zod";
+import { backendsFor, llm, type Backend } from "../src/llm";
 import { createGatewayBackend } from "../src/llm/gateway";
 
 const ENV = { GATEWAY_URL: "https://gw.example.com/api/v1/run/11111111-2222-3333-4444-555555555555", GATEWAY_KEY: "ck_live_secret" };
@@ -99,5 +100,29 @@ describe("saved gateway settings in the backend order", () => {
     const saved = createGatewayBackend({ env: {}, config: () => rt.gateway });
     expect(saved.available()).toBe(true);
     expect(createGatewayBackend({ env: {}, config: () => null }).available()).toBe(false);
+  });
+});
+
+describe("llm() with a backend that cannot see pictures", () => {
+  const schema = z.object({ ok: z.boolean() });
+  const make = (acceptsImages: boolean | undefined) => {
+    const seen: (string[] | undefined)[] = [];
+    const backend: Backend = { name: "fake", available: () => true, ...(acceptsImages === undefined ? {} : { acceptsImages }), async complete(r) { seen.push(r.images); return '{"ok":true}'; } };
+    return { backend, seen };
+  };
+  it("leaves the pictures out for a backend that cannot look at them, and still answers", async () => {
+    const { backend, seen } = make(false);
+    expect(await llm({ task: "write_script", prompt: "p", images: ["/a.png"], schema, backends: [backend] })).toEqual({ ok: true });
+    expect(seen[0] ?? []).toEqual([]);
+  });
+  it("passes the pictures to a backend that can (or does not say otherwise)", async () => {
+    for (const flag of [true, undefined]) {
+      const { backend, seen } = make(flag);
+      await llm({ task: "write_script", prompt: "p", images: ["/a.png"], schema, backends: [backend] });
+      expect(seen[0]).toEqual(["/a.png"]);
+    }
+  });
+  it("marks the gateway backend as unable to look at pictures", () => {
+    expect(createGatewayBackend({ env: {} }).acceptsImages).toBe(false);
   });
 });

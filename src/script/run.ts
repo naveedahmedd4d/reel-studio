@@ -25,7 +25,7 @@ export async function writeScript({ job, log, progress }: JobContext, db: Db): P
   const briefFile = path.join(dataDir(), "projects", reelSlug, "brief.txt");
   const prompt = buildScriptPrompt({ beats, characters: chars, title: reel.title ?? reelSlug, language: reel.language as "ur" | "en" | "mixed", brief: existsSync(briefFile) ? readFileSync(briefFile, "utf8") : undefined });
 
-  await log(`asking the model (${images.length ? "with" : "without"} contact sheet)`);
+  await log(`asking the model (${images.length ? "contact sheet attached, left out for a backend that cannot see pictures" : "no contact sheet"})`);
   let script = await llm({ task: "write_script", prompt, images, schema: scriptSchema });
   await progress(0.7);
 

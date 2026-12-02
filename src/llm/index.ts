@@ -16,6 +16,8 @@ export interface CompleteRequest {
 export interface Backend {
   name: string;
   available(): boolean;
+  /** False when this backend cannot look at pictures. The pictures are then left out and the task goes ahead without them. Default: true. */
+  acceptsImages?: boolean;
   complete(req: CompleteRequest): Promise<string>;
 }
 
@@ -73,7 +75,8 @@ async function attempt<T>(b: Backend, req: LlmRequest<T>): Promise<T> {
   let prompt = req.prompt;
   let lastError = "";
   for (let i = 0; i < 2; i++) {
-    const text = await b.complete({ system: req.system, images: req.images, prompt });
+    const images = b.acceptsImages === false ? undefined : req.images; // pictures are a help, never a requirement
+    const text = await b.complete({ system: req.system, images, prompt });
     try {
       return req.schema.parse(extractJson(text));
     } catch (e) {
