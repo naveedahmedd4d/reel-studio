@@ -52,7 +52,7 @@ jobs:
       SETTINGS_ENCRYPTION_KEY: ${{ secrets.SETTINGS_ENCRYPTION_KEY }}
       BLOB_ACCESS: private
       CAPTION_FONT: Liberation Sans
-      DATA_DIR: ${{ runner.temp }}/data
+      DATA_DIR: /tmp/reel-data
     steps:
       - uses: actions/checkout@v4
 
