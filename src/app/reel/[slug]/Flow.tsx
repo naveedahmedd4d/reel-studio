@@ -87,7 +87,7 @@ export function Flow(p: Props) {
 
       <TranscriptPanel slug={p.slug} running={active("fetch_transcript")} lastJob={last("fetch_transcript")} onFetch={(url) => start({ type: "fetch_transcript", url })} onChanged={saved} />
 
-      <StoryPanel slug={p.slug} characters={p.characters} extracting={active("extract_story")} writing={active("write_story")}
+      <StoryPanel key={p.transcript ? "has-text" : "no-text"} slug={p.slug} characters={p.characters} extracting={active("extract_story")} writing={active("write_story")}
         lastExtract={last("extract_story")} lastWrite={last("write_story")} onStart={start} onChanged={saved} />
 
       <Stage id="analyze" number={1} title="Analyze the video" hint={STEPS[0].hint} status={status.analyze} open={!!open.analyze} onToggle={() => toggle("analyze")}
