@@ -50,13 +50,6 @@
       "when": 1796114504097,
       "tag": "0006_add_login_attempts",
       "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "7",
-      "when": 1796196503279,
-      "tag": "0007_add_llm_results",
-      "breakpoints": true
     }
   ]
 }

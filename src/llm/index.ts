@@ -3,7 +3,7 @@ import { QuotaError } from "../jobs/logic";
 import { anthropicApi } from "./anthropic-api";
 import { claudeCli } from "./claude-cli";
 import { openrouter } from "./openrouter";
-import { routine } from "./routine";
+import { gateway } from "./gateway";
 
 export interface CompleteRequest {
   system?: string;
@@ -33,7 +33,7 @@ const ORDER: Record<string, string[]> = {
 };
 const DEFAULT_ORDER = ["claude-cli"];
 
-const ALL_BACKENDS: Backend[] = [claudeCli, openrouter, anthropicApi, routine];
+const ALL_BACKENDS: Backend[] = [claudeCli, openrouter, anthropicApi, gateway];
 
 /**
  * Backends to try for a task. LLM_BACKENDS (comma list, e.g. "anthropic-api,claude-cli") overrides the built-in order for
