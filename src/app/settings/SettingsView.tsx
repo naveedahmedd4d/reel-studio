@@ -4,6 +4,7 @@ import type { JobsData } from "../reel/[slug]/use-jobs";
 import { AutoRuns } from "../discover/AutoRuns";
 import { usePoll } from "../discover/use-poll";
 import { AccountPanel } from "./AccountPanel";
+import { ApifyPanel } from "./ApifyPanel";
 import { ClipSitePanel } from "./ClipSitePanel";
 import { GatewayPanel } from "./GatewayPanel";
 
@@ -12,6 +13,7 @@ export function SettingsView() {
   return (
     <>
       <AutoRuns workerOnline={jobs.data?.worker.online ?? false} onChanged={() => void jobs.reload()} />
+      <ApifyPanel />
       <ClipSitePanel />
       <GatewayPanel />
       <AccountPanel />

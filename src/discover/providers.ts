@@ -1,3 +1,4 @@
+import { getApifyToken } from "../llm/runtime";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -13,8 +14,8 @@ export function capabilities(): Record<"youtube" | "instagram" | "tiktok", Mode>
   const dl = ytdlpAvailable();
   return {
     youtube: process.env.YOUTUBE_API_KEY ? "api" : dl ? "ytdlp" : "manual",
-    instagram: process.env.APIFY_TOKEN ? "apify" : dl ? "ytdlp" : "manual",
-    tiktok: process.env.APIFY_TOKEN ? "apify" : dl ? "ytdlp" : "manual",
+    instagram: getApifyToken() ? "apify" : dl ? "ytdlp" : "manual",
+    tiktok: getApifyToken() ? "apify" : dl ? "ytdlp" : "manual",
   };
 }
 

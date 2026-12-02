@@ -3,6 +3,7 @@ import { connect } from "../db/client";
 import { enqueueDueTrending } from "../discover/schedule";
 import { enqueueDueViral } from "../viral/run";
 import { heartbeat, requeueStale } from "../jobs/queue";
+import { refreshLlmRuntime } from "../llm/runtime";
 import { runOnce } from "./run";
 
 const VERSION = "0.1.0";
@@ -28,6 +29,7 @@ async function main() {
   while (!stopping) {
     if (Date.now() >= nextTrendingCheck) {
       nextTrendingCheck = Date.now() + TRENDING_CHECK_MS;
+      await refreshLlmRuntime(db); // a token saved in Settings (Apify) is needed to decide what is due
       try {
         const queued = await enqueueDueTrending(db);
         if (queued) console.log(`queued ${queued} trending refresh(es)`);

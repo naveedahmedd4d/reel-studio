@@ -19,13 +19,13 @@ describe("parseJobTypes", () => {
 
 describe("CLOUD_SAFE_JOB_TYPES", () => {
   it("never includes jobs that need the Mac or that platforms block from datacenters", () => {
-    for (const t of ["voice_script", "voice_reel", "fetch_link", "fetch_transcript", "sync_source", "download_video", "download_audio", "viral_run"]) {
+    for (const t of ["voice_script", "voice_reel", "fetch_link", "fetch_transcript", "sync_source", "download_video", "download_audio"]) {
       expect(CLOUD_SAFE_JOB_TYPES).not.toContain(t);
     }
   });
 
   it("includes the media jobs a cloud worker is for", () => {
-    for (const t of ["analyze", "write_script", "extract_story", "write_story", "narrate", "ingest_clips", "align", "build", "preview"]) {
+    for (const t of ["analyze", "write_script", "extract_story", "write_story", "narrate", "ingest_clips", "align", "build", "preview", "viral_run"]) {
       expect(CLOUD_SAFE_JOB_TYPES).toContain(t);
     }
   });
