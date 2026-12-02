@@ -17,7 +17,7 @@ interface NarLine { id: string; lang: "ur" | "en"; text: string; state: "missing
 
 const NOTE: Record<NarLine["state"], string> = { missing: "needs a voice", ready: "voice ready", changed: "words changed: make it again", error: "cannot be read" };
 
-/** The narrator's voice: make it (Microsoft's free voices, on this Mac), then listen to each line. Shown only when the script has narrator lines. */
+/** The narrator's voice: make it (Microsoft's free voices, made by the worker), then listen to each line. Shown only when the script has narrator lines. */
 export function NarrationPanel({ slug, scriptKey, running, lastJob, onStart, onChanged }: Props) {
   const [lines, setLines] = useState<NarLine[]>([]);
   const [error, setError] = useState("");
@@ -47,7 +47,7 @@ export function NarrationPanel({ slug, scriptKey, running, lastJob, onStart, onC
   return (
     <section className="narration" aria-labelledby="narr-h">
       <h3 id="narr-h" className="sub">Narrator voice</h3>
-      <p className="hint">Make the narrator's voice before the clips are aligned. It is made on this Mac with Microsoft's free voices, so it needs internet. Listen to each line, change the words in the script if needed, and make it again.</p>
+      <p className="hint">Make the narrator's voice before the clips are aligned. It is made by the worker with Microsoft's free voices. Listen to each line, change the words in the script if needed, and make it again.</p>
       <div className="btn-row">
         <button className="btn btn-primary" onClick={() => onStart({ type: "narrate" })} disabled={running || todo === 0}>
           {running ? "Making the voice…" : todo === 0 ? "All voices are made" : `Make the voice (${todo} line${todo === 1 ? "" : "s"})`}

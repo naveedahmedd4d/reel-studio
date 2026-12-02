@@ -49,7 +49,7 @@ export function NewReelForm() {
       <label className="field">
         <span>Original video</span>
         <input type="file" accept="video/*" required={!noVideo} onChange={(e) => setFile(e.target.files?.[0] ?? null)} disabled={busy || noVideo} />
-        <small>Kept on this Mac. Only its timing is used, never its words or sound.</small>
+        <small>Stored privately in your file store. Only its timing is used, never its words or sound.</small>
       </label>
       <label className="check">
         <input type="checkbox" checked={noVideo} onChange={(e) => setNoVideo(e.target.checked)} disabled={busy} />
