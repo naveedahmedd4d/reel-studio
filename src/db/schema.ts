@@ -193,3 +193,10 @@ export const loginAttempts = pgTable("login_attempts", {
   lockedUntil: bigint("locked_until", { mode: "number" }).notNull().default(0), // milliseconds since 1970
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Answers sent back by a Claude routine (see llm/routine.ts). The id is the request's random id; the first answer wins. */
+export const llmResults = pgTable("llm_results", {
+  id: text("id").primaryKey(),
+  text: text("text").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
