@@ -69,7 +69,10 @@ jobs:
           cache-dependency-path: pipeline/requirements*.txt
 
       - name: System packages (ffmpeg, caption font)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fonts-liberation
+        # The Ubuntu mirrors are sometimes very slow (one run spent 5 minutes here), so give up on a stuck connection and retry.
+        run: |
+          APT="-o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20"
+          sudo apt-get $APT update && sudo apt-get $APT install -y --no-install-recommends ffmpeg fonts-liberation
 
       - name: Install dependencies
         run: |
