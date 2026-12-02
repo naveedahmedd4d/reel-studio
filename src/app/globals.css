@@ -17,6 +17,7 @@
   --space-2: 1rem;
   --space-3: 1.75rem;
   --space-4: 3rem;
+  --gutter: clamp(1rem, 4vw, 4.5rem); /* the page's side padding: the whole app uses the full width */
   --duration-fast: 150ms;
   --duration-normal: 320ms;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -32,7 +33,7 @@ body {
   background:
     radial-gradient(60rem 30rem at 85% -10%, oklch(92% 0.05 60 / 0.7), transparent 60%),
     var(--paper);
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 a { color: inherit; }
 code { font-family: var(--mono); font-size: 0.9em; background: var(--paper-2); padding: 0.1em 0.35em; }
@@ -40,7 +41,7 @@ code { font-family: var(--mono); font-size: 0.9em; background: var(--paper-2); p
 
 .bar {
   display: flex; justify-content: space-between; align-items: center;
-  padding: var(--space-2) clamp(1rem, 5vw, 3rem);
+  padding: var(--space-2) var(--gutter);
   border-bottom: 2px solid var(--ink);
   font-family: var(--mono); font-size: 0.8125rem; letter-spacing: 0.04em; text-transform: uppercase;
 }
@@ -54,7 +55,7 @@ code { font-family: var(--mono); font-size: 0.9em; background: var(--paper-2); p
 .worker-on { color: var(--ok); }
 .worker-on .dot { background: var(--ok); box-shadow: 0 0 0 4px oklch(48% 0.12 155 / 0.2); }
 
-main { max-width: 56rem; margin: 0 auto; padding: var(--space-4) clamp(1rem, 5vw, 2rem) 6rem; }
+main { width: 100%; margin: 0; padding: var(--space-4) var(--gutter) 6rem; }
 .title { font-size: clamp(2.4rem, 1.4rem + 4vw, 4.2rem); line-height: 1; margin: 0 0 var(--space-1); letter-spacing: -0.02em; }
 .lede { margin: 0 0 var(--space-4); color: var(--ink-soft); max-width: 38rem; }
 .crumb { font-family: var(--mono); font-size: 0.8rem; color: var(--ink-soft); margin: 0 0 var(--space-2); text-transform: uppercase; letter-spacing: 0.06em; }
@@ -417,3 +418,84 @@ a.btn { text-decoration: none; display: inline-block; }
 .scene-thumb { width: 7rem; max-height: 7rem; object-fit: cover; border: 2px solid var(--ink); display: block; }
 .scenecard .ref img { aspect-ratio: auto; max-height: 9rem; }
 @media (max-width: 40rem) { .scenecard { grid-template-columns: 1fr; } }
+
+/* ---- full width, depth and polish ---- */
+html { scroll-behavior: smooth; }
+h1, h2, h3 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+.chip, .fit, .reel-clips, .facts strong, .slots-table, .thumb-dur, .reel-no, .step-n, code { font-variant-numeric: tabular-nums; }
+
+/* a faint paper grain over everything, so the cream is not a flat fill */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 40; pointer-events: none; opacity: 0.07; mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.skip { position: absolute; left: var(--space-2); top: -4rem; z-index: 60; padding: 0.6rem 1rem; background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; text-decoration: none; transition: top var(--duration-fast) var(--ease-out); }
+.skip:focus { top: var(--space-1); }
+
+/* header: stays in view, and the current page is marked */
+.bar { position: sticky; top: 0; z-index: 30; background: color-mix(in oklch, var(--paper) 88%, transparent); -webkit-backdrop-filter: blur(10px) saturate(1.15); backdrop-filter: blur(10px) saturate(1.15); }
+.nav { gap: var(--space-3); }
+.nav a { position: relative; padding: 0.3rem 0; }
+.nav a:hover { text-decoration: none; }
+.nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -0.35rem; height: 3px; background: var(--signal); transform: scaleX(0); transform-origin: left; transition: transform var(--duration-fast) var(--ease-out); }
+.nav a:hover::after, .nav a[aria-current="page"]::after { transform: scaleX(1); }
+.nav a[aria-current="page"] { font-weight: 700; }
+.nav-new { padding-inline: 0.7rem; border: 2px solid var(--signal-ink); }
+.nav-new::after { display: none; }
+.nav-new:hover, .nav-new[aria-current="page"] { background: var(--signal); color: var(--paper); }
+
+.lede { max-width: 46rem; }
+.hint, .step p { max-width: 52rem; }
+
+/* reels: as many columns as fit */
+@media (min-width: 62rem) {
+  .reels { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 38rem), 1fr)); column-gap: var(--space-4); }
+}
+
+/* the progress bar becomes one segmented strip across the page */
+.stepper { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }
+.step-pill { margin-right: -2px; padding: 0.7rem 1rem; transition: background-color var(--duration-fast), color var(--duration-fast); }
+.step-current { position: relative; z-index: 1; }
+@media (max-width: 40rem) { .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 0; } .step-pill { margin-bottom: -2px; } }
+
+/* a reel: the steps on the left, a sticky activity column on the right once the screen is wide enough */
+.flow-main { container: flow / inline-size; min-width: 0; }
+@media (min-width: 80rem) {
+  .flow { display: grid; grid-template-columns: minmax(0, 1fr) clamp(22rem, 24vw, 30rem); gap: var(--space-4); align-items: start; }
+  .flow-side { position: sticky; top: 5.25rem; max-height: calc(100dvh - 6.5rem); overflow: auto; padding: 0 0.35rem 0.35rem 0; }
+  .flow-side .section { margin-top: 0; }
+}
+@container flow (min-width: 70rem) { .cliplist { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.stage { transition: opacity var(--duration-normal), box-shadow var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out); }
+.stage-current:hover { transform: translate(-1px, -1px); box-shadow: 7px 7px 0 var(--ink); }
+
+/* settings: short forms side by side, the wide tables across the page */
+.settings-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); column-gap: var(--space-4); align-items: start; }
+.settings-cols .form { max-width: none; }
+.site-how { max-width: 60rem; }
+
+/* discover: more cards per row on a wide screen */
+.cards { grid-template-columns: repeat(auto-fill, minmax(14.5rem, 1fr)); }
+
+/* landing: the five steps run across the page */
+.hero { max-width: 72rem; padding-block: var(--space-4) var(--space-4); }
+.hero-lede { max-width: 44rem; }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: var(--space-3) var(--space-4); }
+.step-row { grid-template-columns: 1fr; gap: var(--space-1); border-bottom: 0; border-top: 2px solid var(--ink); padding: var(--space-2) 0 var(--space-3); }
+.step-row .reel-no { font-size: 2.2rem; }
+.step-text { max-width: none; }
+.landing-note { max-width: 56rem; }
+
+/* empty states read as a place to start, not an error */
+.empty { padding: var(--space-4) var(--space-3); border-width: 2px; background: color-mix(in oklch, var(--paper-2) 60%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .nav a::after, .step-pill, .stage, .skip { transition: none; }
+  .stage-current:hover { transform: none; }
+}
+@media (max-width: 40rem) { body::after { opacity: 0.05; } .nav { gap: var(--space-2); flex-wrap: wrap; } }
+/* on a reel's own page the Rename and Delete buttons sit flush left, under the title */
+main > .reel-actions { padding: 0; margin-bottom: var(--space-3); }

@@ -13,10 +13,12 @@ export function SettingsView() {
   return (
     <>
       <AutoRuns workerOnline={jobs.data?.worker.online ?? false} onChanged={() => void jobs.reload()} />
-      <ApifyPanel />
       <ClipSitePanel />
-      <GatewayPanel />
-      <AccountPanel />
+      <div className="settings-cols">
+        <GatewayPanel />
+        <ApifyPanel />
+        <AccountPanel />
+      </div>
     </>
   );
 }

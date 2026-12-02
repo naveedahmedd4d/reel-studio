@@ -9,8 +9,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
+        <a className="skip" href="#main">Skip to content</a>
         <AppHeader />
-        <main>{children}</main>
+        <main id="main">{children}</main>
       </body>
     </html>
   );
