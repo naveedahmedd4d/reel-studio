@@ -1,28 +1,28 @@
-# Cloud worker: starts only when asked (Vercel or you), claims queued jobs, then exits.
-# It never runs on push, pull request or a timer, so it spends no Actions minutes while idle.
+# Cloud worker: starts only when asked (the site starts it when you press a step, or you run it by hand), claims queued
+# jobs, then exits. It never runs on push, pull request or a timer, so it spends no Actions minutes while idle.
 #
-# Needs one repository secret: DATABASE_URL (the Neon connection string).
+# Repository secrets: DATABASE_URL (the Neon connection string), BLOB_READ_WRITE_TOKEN (your files live in Vercel Blob),
+# SETTINGS_ENCRYPTION_KEY (opens the gateway key saved in Settings, which the writing steps use).
 #
-# File jobs (ingest_clips, align, build, preview) need the shared store: add the BLOB_READ_WRITE_TOKEN secret and
-# tick "use_storage". Without it a runner has none of your files, so keep job_types at "noop".
+# Leave job_types empty: the run then takes every job it can really do (writing jobs need the gateway, analyze needs Whisper).
 name: cloud-worker
 
 on:
   workflow_dispatch:
     inputs:
       job_types:
-        description: "Comma list of job types this run may claim. File jobs need use_storage ticked."
-        default: "noop"
+        description: "Optional comma list of job types this run may claim. Empty = everything this runner can do. File jobs need use_storage."
+        default: ""
         required: false
         type: string
       max_jobs:
         description: "Stop after this many jobs"
-        default: "5"
+        default: "10"
         required: false
         type: string
       use_storage:
         description: "Pull each reel's files from Vercel Blob before a job and push results after (needs the BLOB_READ_WRITE_TOKEN secret)"
-        default: false
+        default: true
         required: false
         type: boolean
       with_whisper:
@@ -49,6 +49,7 @@ jobs:
       MAX_JOBS: ${{ inputs.max_jobs }}   # inputs go through env, never straight into the shell script
       STORAGE_DRIVER: ${{ inputs.use_storage && 'blob' || '' }}
       BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+      SETTINGS_ENCRYPTION_KEY: ${{ secrets.SETTINGS_ENCRYPTION_KEY }}
       BLOB_ACCESS: private
       CAPTION_FONT: Liberation Sans
       DATA_DIR: ${{ runner.temp }}/data

@@ -18,14 +18,14 @@ describe("parseJobTypes", () => {
 });
 
 describe("CLOUD_SAFE_JOB_TYPES", () => {
-  it("never includes jobs that need the Claude CLI or that platforms block from datacenters", () => {
-    for (const t of ["write_script", "voice_script", "voice_reel", "analyze", "fetch_link", "fetch_transcript", "extract_story", "write_story", "sync_source", "download_video", "download_audio", "viral_run"]) {
+  it("never includes jobs that need the Mac or that platforms block from datacenters", () => {
+    for (const t of ["voice_script", "voice_reel", "fetch_link", "fetch_transcript", "sync_source", "download_video", "download_audio", "viral_run"]) {
       expect(CLOUD_SAFE_JOB_TYPES).not.toContain(t);
     }
   });
 
   it("includes the media jobs a cloud worker is for", () => {
-    for (const t of ["ingest_clips", "align", "build", "preview"]) {
+    for (const t of ["analyze", "write_script", "extract_story", "write_story", "narrate", "ingest_clips", "align", "build", "preview"]) {
       expect(CLOUD_SAFE_JOB_TYPES).toContain(t);
     }
   });
